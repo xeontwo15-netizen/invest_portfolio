@@ -111,3 +111,55 @@ export const updateCashflowSchema = createCashflowSchema.partial().extend({ id: 
 export type CreateAssetInput = z.infer<typeof createAssetSchema>;
 export type CreateValuationInput = z.infer<typeof createValuationSchema>;
 export type CreateCashflowInput = z.infer<typeof createCashflowSchema>;
+
+/** Брокеры, для которых есть адаптер или парсер (см. lib/brokers/registry.ts). */
+export const brokerKindSchema = z.enum(['alor', 'tinkoff', 'finam', 'bcs', 'sber', 'vtb', 'alfa', 'other']);
+
+export const createBrokerConnectionSchema = z.object({
+  broker: brokerKindSchema,
+  label: z.string().trim().max(80).optional(),
+  /**
+   * Ключ API. Для T-Invest — токен, для ALOR — refresh token, для BCS —
+   * «client_id:client_secret» или готовый access token. Шифруется на сервере
+   * и никогда не возвращается наружу.
+   */
+  token: z.string().trim().min(4, 'Ключ API обязателен').max(4000),
+  refreshToken: z.string().trim().max(4000).optional(),
+  accountId: z.string().trim().max(120).optional(),
+  /** Переопределение базового URL (тестовый контур, sandbox). */
+  baseUrl: z.string().url('Ожидается URL').max(300).optional(),
+});
+
+/** Параметры синхронизации: от какого подключения и за какой период. */
+export const brokerSyncQuerySchema = z.object({
+  connectionId: z.string().cuid('Нужен connectionId'),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+
+export const columnRoleSchema = z.enum([
+  'ticker',
+  'isin',
+  'name',
+  'type',
+  'currency',
+  'quantity',
+  'price',
+  'value',
+  'date',
+  'operationType',
+  'amount',
+  'commission',
+  'note',
+]);
+
+/** Правка маппинга из предпросмотра: роль колонки → заголовок в файле. */
+export const columnMappingSchema = z.record(columnRoleSchema, z.string().trim().max(120));
+
+export const reportPreviewSchema = z.object({
+  broker: brokerKindSchema.optional(),
+  mapping: columnMappingSchema.optional(),
+});
+
+export type CreateBrokerConnectionInput = z.infer<typeof createBrokerConnectionSchema>;
+

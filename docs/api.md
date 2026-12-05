@@ -181,9 +181,84 @@ ISO-дата), `page`, `limit`. Сортировка `dateExpected desc`.
 `201` + запись. Доходные типы (`dividend`, `coupon`, `rent`, `interest`) учитываются
 в метриках; `withdrawal`/`fee` — с отрицательным `amount`.
 
+### Брокеры
+
+Все роуты группы `/api/brokers` доступны только `parent` и `admin`: ребёнок не
+видит реальных денег. Токены брокера пишутся в БД только в зашифрованном виде
+(AES-256-GCM) и **никогда** не возвращаются в ответах.
+
+#### `GET /api/brokers`
+
+Список подключений пользователя (без токенов) + каталог поддерживаемых брокеров.
+
+```json
+{
+  "data": {
+    "connections": [
+      { "id": "…", "broker": "tinkoff", "label": null, "status": "active",
+        "externalAccountId": "2000123456", "lastSyncedAt": "2026-12-05T09:10:00.000Z" }
+    ],
+    "brokers": [
+      { "broker": "alor", "label": "ALOR OpenAPI", "integration": "api", "sandbox": true },
+      { "broker": "sber", "label": "Сбер Инвестиции", "integration": "parser", "sandbox": false }
+    ]
+  }
+}
+```
+
+#### `POST /api/brokers`
+
+```json
+{ "broker": "tinkoff", "token": "t.…", "refreshToken": "…", "accountId": "2000123456", "label": "Основной" }
+```
+
+`201` + подключение без секретов. Повторный POST для того же `(брокер, счёт)` —
+пере-авторизация существующей записи, а не дубль.
+
+#### `POST /api/brokers/{broker}/test-connection?connectionId=…`
+
+`200` + `{ ok: true }` при успехе. Недоступность API — не 5xx, а `200` +
+`{ ok: false, message }`: это ожидаемое состояние, а не ошибка клиента.
+
+#### `GET /api/brokers/{broker}/portfolio?connectionId=…`
+
+Портфель через адаптер. При сбое брокера — `200` с последним снимком и пометками
+`cached: true`, `cachedAt`, `warning`. Совсем без данных — `502` с кодом причины
+(`auth` → `401/403`, `timeout` → `504`, `rate_limit` → `429`).
+
+#### `GET /api/brokers/{broker}/operations?connectionId=…&from=…&to=…`
+
+Операции (денежные потоки) за окно. По умолчанию 90 дней, максимум 3 года.
+
+#### `POST /api/brokers/reports/preview`
+
+`multipart/form-data`: `file` (CSV/Excel/HTML, ≤ 10 МБ), `broker` (необязательно),
+`mapping` (необязательно, JSON `{ "роль": "заголовок колонки" }`).
+
+Ничего не пишет в БД — возвращает нормализованные строки для предпросмотра.
+Пользователь правит маппинг и отправляет файл повторно.
+
+```json
+{
+  "data": {
+    "broker": "vtb", "format": "csv",
+    "columns": ["Дата операции", "Код актива", "Количество", "Цена"],
+    "detectedMapping": { "date": "Дата операции", "ticker": "Код актива" },
+    "mapping": { "date": "Дата операции", "ticker": "Код актива", "quantity": "Количество" },
+    "stats": { "rows": 512, "assets": 14, "cashflows": 96, "skipped": 402 },
+    "assets": [], "cashflows": [], "assetsTotal": 14, "cashflowsTotal": 96,
+    "errors": [{ "row": 148, "column": "Дата", "message": "некорректная дата" }],
+    "errorsTruncated": false
+  }
+}
+```
+
+Коды: `413` — файл больше 10 МБ, `415` — не multipart, `422` — файл не разобран
+(`parse`), `400` — некорректный `broker`.
+
 ### Зарезервировано (не реализовано)
 
-`GET/POST /api/brokers`, `POST /api/imports` (загрузка отчёта через presigned URL),
+`POST /api/imports` (загрузка отчёта через presigned URL в Object Storage),
 `POST /api/cashflows/{id}` (обновление статуса выплаты), `DELETE` нигде — по правилу
 «история не удаляется».
 

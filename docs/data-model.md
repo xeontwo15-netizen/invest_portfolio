@@ -81,10 +81,24 @@
 
 ### BrokerConnection
 
-`broker` (`tinkoff|finam|bcs|sber|vtb|alfa|other`), `encryptedToken` + `encryptedRefreshToken`
-(AES-256-GCM, формат `v1.<iv>.<tag>.<ciphertext>` в base64url), `status`
+`broker` (enum `Broker`: `alor|tinkoff|finam|bcs|sber|vtb|alfa|other`), `encryptedToken` +
+`encryptedRefreshToken` (AES-256-GCM, формат `v1.<iv>.<tag>.<ciphertext>` в base64url), `status`
 (`active|expired|revoked|error`), `connectedAt`, `expiresAt`, `lastSyncedAt`.
 `@@unique([userId, broker, externalAccountId])` — один внешний счёт = одна запись.
+
+Токены расшифровываются только в момент вызова адаптера
+(`lib/brokers/connections.ts`) и никогда не попадают в ответы API.
+
+### BrokerSnapshot (кеш «данные на вчера»)
+
+`connectionId`, `kind` (`SnapshotKind`: `portfolio | operations`), `payload` (jsonb —
+нормализованные активы/потоки в формате адаптера), `itemCount`, `fetchedAt`.
+Индекс `[connectionId, kind, fetchedAt desc]`.
+
+Зачем отдельная таблица: при недоступности брокерского API пользователь должен
+видеть вчерашний портфель, а не пустой экран. Хранятся последние 5 снимков на
+каждый вид данных (`KEEP_PER_KIND` в `lib/brokers/cache.ts`); это кеш транспорта,
+а не источник истины — в `Asset`/`Valuation` он попадает только после явного импорта.
 
 ### Auth-таблицы адаптера
 

@@ -24,7 +24,10 @@
 | Календарь денежных потоков (дивиденды, купоны, аренда, проценты) | каркас + API | `app/api/cashflows` |
 | Закрытие позиции с сохранением истории | реализовано | `closeAsset` в [lib/portfolio-metrics.ts](lib/portfolio-metrics.ts) |
 | Роли: parent / child / admin, детский режим без реальных денег | реализовано | [docs/access-control.md](docs/access-control.md) |
-| Подключение брокеров (токены в БД, шифрование AES-256-GCM) | модель + шифрование | [lib/encryption.ts](lib/encryption.ts) |
+| Подключение брокеров: ALOR, Т-Инвестиции, Финам, БКС (API-адаптеры) | реализовано | [docs/brokers.md](docs/brokers.md) |
+| Разбор отчётов Сбера, ВТБ, Альфы (CSV/Excel/HTML) с предпросмотром и правкой маппинга | реализовано | [lib/brokers/parsers](lib/brokers/parsers), [docs/brokers.md](docs/brokers.md) |
+| Устойчивость к сбоям API: retry с экспоненциальной задержкой, таймауты, кеш «данные на вчера» | реализовано | [lib/brokers/http.ts](lib/brokers/http.ts), [lib/brokers/cache.ts](lib/brokers/cache.ts) |
+| Токены брокеров: AES-256-GCM в БД, на клиент не уходят | реализовано | [lib/encryption.ts](lib/encryption.ts) |
 | Импорт CSV/Excel отчётов через Yandex Object Storage | заготовка | [lib/storage.ts](lib/storage.ts) |
 | UI (экраны, формы, графики) | **не начат**, заглушки | `app/(dashboard)`, `app/(child)` |
 | Транзакции покупок/продаж, себестоимость по FIFO | в бэклоге | [docs/roadmap.md](docs/roadmap.md) |
@@ -62,6 +65,7 @@ invest/
 │   ├── ui/                # примитивы (Button, Card, Table) — сюда
 │   └── themes/            # темы и токены оформления
 ├── lib/                   # доменная логика и инфраструктура (см. docs/code-map.md)
+│   └── brokers/           # адаптеры брокеров, кеш, парсеры отчётов
 ├── prisma/                # schema.prisma, seed, migrations
 ├── types/                 # augmentation для next-auth
 ├── middleware.ts          # защита роутов на edge
@@ -97,6 +101,35 @@ invest/
 | `admin` | доступ к данным всех пользователей, `/admin` | сервисная роль, не для повседневной работы |
 
 Матрица доступа и порядок проверок — [docs/access-control.md](docs/access-control.md).
+
+---
+
+## Интеграции с брокерами
+
+Данные приходят двумя путями: **API-адаптеры** (ALOR, Т-Инвестиции, Финам, БКС)
+и **разбор отчётов** (Сбер, ВТБ, Альфа — CSV/Excel/HTML с предпросмотром и
+правкой маппинга колонок).
+
+```
+app/api/brokers/[broker]/{portfolio,operations,test-connection}  ← API-адаптеры
+app/api/brokers/reports/preview                                  ← парсеры отчётов
+lib/brokers/adapters/*  lib/brokers/parsers/*  lib/brokers/cache.ts
+```
+
+Принципы:
+
+- **Токены не уходят на клиент.** Все вызовы — в серверных роутах; токен
+  шифруется AES-256-GCM и расшифровывается только в момент запроса к брокеру.
+- **Сбой брокера не роняет приложение.** Ошибка превращается в типизированный
+  `BrokerResult`; при недоступности API отдаётся последний снимок с пометкой
+  «данные на вчера» (`BrokerSnapshot`).
+- **Retry 3 попытки** с экспоненциальной задержкой и таймаутом 10 с (у
+  Т-Инвестиций отчёт `GetBrokerReport` асинхронный: generate → task_id → polling).
+- **Парсеры не падают на плохих данных:** ошибки построчно (номер строки +
+  причина), файл до 10 МБ, валидные строки импортируются.
+
+Подробности, таблица «брокер → режим → ограничения» и примеры ошибок —
+[docs/brokers.md](docs/brokers.md).
 
 ---
 
@@ -150,6 +183,9 @@ npm run dev                    # http://localhost:3000
 | `DIRECT_DATABASE_URL` | прямой доступ к primary (5432) — только для миграций |
 | `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | сессии и редиректы NextAuth |
 | `BROKER_ENCRYPTION_KEY` | AES-256-GCM для токенов брокеров (32 байта) |
+| `BROKER_APP_NAME` | имя приложения в заголовке `x-app-name` (Т-Инвестиции, Финам) |
+| `ALOR_OAUTH_URL` | только для тестового контура ALOR (по умолчанию прод) |
+| `BCS_BASE_URL`, `BCS_TOKEN_PATH`, `BCS_PORTFOLIO_PATH`, `BCS_OPERATIONS_PATH`, `BCS_LIMITS_WS_URL` | БКС в переходном периоде: пути могут меняться, переопределяются без релиза |
 | `GOOGLE_CLIENT_ID/SECRET` | опционально, без пары провайдер не включается |
 | `YC_STORAGE_*` | бакет для отчётов брокеров |
 | `YOOKASSA_*` | платежи (в бэклоге) |
@@ -187,6 +223,7 @@ docker run -p 3000:3000 --env-file .env invest-tracker
 | [docs/deployment.md](docs/deployment.md) | Yandex Cloud, Docker, секреты, эксплуатация |
 | [docs/code-map.md](docs/code-map.md) | карта кода: файл → ответственность |
 | [docs/roadmap.md](docs/roadmap.md) | этапы, бэклог, принятые и отложенные решения |
+| [docs/brokers.md](docs/brokers.md) | интеграции: адаптеры API, парсеры отчётов, retry, кеш |
 | [docs/glossary.md](docs/glossary.md) | термины домена |
 
 ---

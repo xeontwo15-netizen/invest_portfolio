@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
 import { AuthError } from '@/lib/rbac';
+import { brokerErrorStatus, isBrokerError } from '@/lib/brokers/errors';
 
 /**
  * Единый контракт ошибок API:
@@ -21,6 +22,25 @@ export function jsonError(status: number, code: string, message: string, details
   return NextResponse.json({ error: { code, message, details } }, { status });
 }
 
+/**
+ * Ошибка уровня API с произвольным статусом (404/400/501…).
+ *
+ * AuthError отвечает только за 401/403 — этого мало для «подключение не
+ * найдено» или «брокер не поддерживает операцию». ApiError закрывает остальное,
+ * чтобы роуты не собирали NextResponse руками.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export function jsonOk<T>(data: T, init?: ResponseInit): NextResponse<{ data: T }> {
   return NextResponse.json({ data }, init);
 }
@@ -34,8 +54,19 @@ export function route<Args extends unknown[]>(handler: (...args: Args) => Promis
       if (error instanceof AuthError) {
         return jsonError(error.status, error.status === 401 ? 'unauthorized' : 'forbidden', error.message);
       }
+      if (error instanceof ApiError) {
+        return jsonError(error.status, error.code, error.message, error.details);
+      }
       if (error instanceof ZodError) {
         return jsonError(422, 'validation_error', 'Некорректные данные', error.flatten());
+      }
+      if (isBrokerError(error)) {
+        // Ошибка внешнего API брокера — это не сбой нашего приложения:
+        // отдаём 401/429/501/502/504 и машинный код, чтобы UI выбрал лечение.
+        return jsonError(brokerErrorStatus(error), error.code, error.message, {
+          retryable: error.retryable,
+          ...(error.details === undefined ? {} : { details: error.details }),
+        });
       }
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {

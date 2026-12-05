@@ -46,6 +46,11 @@
 | `app/api/assets/[id]/route.ts` | `GET` актив+метрики, `PATCH` закрытие позиции (DELETE отсутствует намеренно) |
 | `app/api/assets/[id]/valuations/route.ts` | `GET` история, `POST` upsert по `(assetId,date,source)` |
 | `app/api/cashflows/route.ts` | `GET` фильтры `assetId/status/from/to`, `POST` создание |
+| `app/api/brokers/route.ts` | `GET` подключения (без токенов) + каталог брокеров, `POST` подключение/пере-авторизация |
+| `app/api/brokers/[broker]/test-connection/route.ts` | `POST` живая проверка токена (недоступность API — не 5xx) |
+| `app/api/brokers/[broker]/portfolio/route.ts` | `GET` портфель через адаптер + кеш «данные на вчера» |
+| `app/api/brokers/[broker]/operations/route.ts` | `GET` операции за окно `from`/`to` (по умолчанию 90 дней) |
+| `app/api/brokers/reports/preview/route.ts` | `POST` multipart-разбор отчёта (≤10 МБ) с предпросмотром и правкой маппинга; `GET` подсказка о ролях колонок |
 
 ## `lib/` — домен и инфраструктура
 
@@ -62,6 +67,15 @@
 | `lib/encryption.ts` | AES-256-GCM для токенов брокеров, формат `v1.<iv>.<tag>.<ct>`, ключ 32 байта base64/hex | `encryptSecret`, `decryptSecret` |
 | `lib/storage.ts` | клиент Yandex Object Storage (S3 API), ключи объектов, presigned upload/download | `createUploadUrl`, `createDownloadUrl`, `reportObjectKey` |
 | `lib/constants.ts` | роли и допустимые роли контуров | `AppRole`, `DASHBOARD_ROLES`, `CHILD_MODE_ROLES` |
+| `lib/brokers/types.ts` | контракт интеграций: `BrokerAdapter`, `BrokerResult`, `BrokerAsset`, `BrokerCashflow`, коды ошибок | см. слева |
+| `lib/brokers/errors.ts` | `BrokerError`, RU-сообщения, `toBrokerResult`, `brokerErrorStatus` | см. слева |
+| `lib/brokers/http.ts` | единая политика сети: таймауты, retry 3 с экспоненциальной задержкой, `Retry-After` | `fetchJson`, `fetchWithRetry` |
+| `lib/brokers/normalize.ts` | нормализация чисел/дат/валют/типов из ответов и отчётов | `toDecimalString`, `toIsoDate`, `toAssetType` |
+| `lib/brokers/cache.ts` | `BrokerSnapshot`: чтение/запись, `withSnapshotCache` (fallback «данные на вчера») | см. слева |
+| `lib/brokers/connections.ts` | владение подключением, расшифровка токенов, регистрация, статусы | `loadConnection`, `registerConnection`, `credentialsFromConnection` |
+| `lib/brokers/route-helpers.ts` | обвязка роутов: роль, контекст адаптера, `unwrapping` результата | `adapterContext`, `brokerResponse` |
+| `lib/brokers/adapters/{alor,tinkoff,finam,bcs}.ts` | API-адаптеры брокеров (особенности — [brokers.md](brokers.md)) | `create*Adapter` |
+| `lib/brokers/parsers/*` | разбор CSV/Excel/HTML: формат, кодировка, схемы колонок, построчные ошибки | `parseReport`, `detectSchema` |
 
 ## `prisma/`
 
