@@ -1,0 +1,124 @@
+# Витрина приложения на GitHub Pages.
+#
+# Зачем: Next.js с PostgreSQL на Pages не запустить — это SSR. Но показать, что
+# происходит в приложении, по ссылке нужно: workflow поднимает PostgreSQL,
+# применяет миграции и seed, собирает прод-сборку, поднимает `next start`,
+# проходит браузером по реальным экранам (включая вход и детский режим) и
+# публикует галерею скриншотов на Pages.
+#
+# Это же и есть дымовой тест: если экран падает или вход сломан, снимок
+# окажется красной плиткой «снимок не удался», а не тишиной.
+
+name: Preview
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/invest
+  DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/invest
+  NEXTAUTH_SECRET: preview-only-secret-not-for-production
+  NEXTAUTH_URL: http://127.0.0.1:3000
+  NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+  # 32 нулевых байта в base64 — тестовый ключ, ничего не шифрует по-настоящему.
+  BROKER_ENCRYPTION_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+  NEXT_TELEMETRY_DISABLED: '1'
+  PREVIEW_BASE_URL: http://127.0.0.1:3000
+  PREVIEW_OUT_DIR: preview-site
+
+jobs:
+  shots:
+    name: Скриншоты экранов
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: invest
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Migrate and seed
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Next.js
+        run: |
+          npm run start > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "сервер поднялся за ${i} с"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "сервер не ответил за 60 секунд"; tail -50 server.log; exit 1
+
+      - name: Screenshots
+        run: node .scripts/preview-shots.mjs
+
+      - name: Server log on failure
+        if: failure()
+        run: tail -80 server.log || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-shots
+          path: preview-site
+          retention-days: 14
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview-site
+
+  deploy:
+    name: Публикация на Pages
+    needs: shots
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

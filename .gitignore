@@ -49,3 +49,6 @@ prisma/migrations/dev.db*
 
 .preview/
 .tmp/
+
+# Галерея скриншотов собирается в CI и публикуется на Pages.
+preview-site/
