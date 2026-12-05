@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
 
 import { jsonError, jsonOk, route } from '@/lib/api';
+import { pointsFor } from '@/lib/child/progress';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/rbac';
 import { auditRequest } from '@/lib/security/audit';
@@ -31,10 +32,19 @@ export const GET = route(async () => {
       name: true,
       email: true,
       createdAt: true,
-      // Прогресс обучения — то, что родитель имеет право видеть: число уроков,
-      // звёзды и дату последнего занятия. Никаких сумм и активов здесь нет.
+      // Прогресс обучения — то, что родитель имеет право видеть: пройденные
+      // уровни курсов, баллы и бейджи. Никаких сумм и активов здесь нет:
+      // course_progress знает только оценки квиза.
       childProgress: {
-        select: { lessonId: true, stars: true, completed: true, updatedAt: true },
+        select: {
+          courseId: true,
+          levelId: true,
+          score: true,
+          total: true,
+          badge: true,
+          completedAt: true,
+          updatedAt: true,
+        },
         orderBy: { updatedAt: 'desc' },
       },
     },
@@ -45,13 +55,17 @@ export const GET = route(async () => {
     items: children.map(({ childProgress, ...child }) => ({
       ...child,
       progress: {
-        lessons: childProgress.filter((item) => item.completed).length,
-        stars: childProgress.reduce((sum, item) => sum + item.stars, 0),
+        lessons: childProgress.filter((item) => item.completedAt !== null).length,
+        points: childProgress.reduce((sum, item) => sum + pointsFor(item.score, item.total), 0),
+        badges: childProgress.filter((item) => item.completedAt !== null && item.score === item.total).length,
         lastActivityAt: childProgress[0]?.updatedAt ?? null,
-        lessonsDetail: childProgress.map(({ lessonId, stars, updatedAt }) => ({
-          lessonId,
-          stars,
-          updatedAt,
+        lessonsDetail: childProgress.map((item) => ({
+          courseId: item.courseId,
+          levelId: item.levelId,
+          score: item.score,
+          total: item.total,
+          badge: item.badge,
+          updatedAt: item.updatedAt,
         })),
       },
     })),

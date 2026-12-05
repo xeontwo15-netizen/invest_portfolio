@@ -3,21 +3,20 @@ import Link from 'next/link';
 
 import { Mascot } from '@/components/ui/Mascot';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { COURSES } from '@/lib/child/courses';
+import { summarize } from '@/lib/child/progress';
+import { prisma } from '@/lib/prisma';
 import { assertChildAccess, getSessionUser } from '@/lib/rbac';
 import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Прогресс «пути инвестора». Пока квизов нет — витринное значение, чтобы
- * ребёнок видел, что путь конечен. Когда появится квиз-движок (M3), значение
- * придёт из БД; компонент и разметка при этом не меняются.
- */
-const DEMO_PROGRESS = { value: 2, max: 5 };
-
-/**
- * Детский контур: только просмотр «игрушечного» портфеля.
+ * Детский контур: только «игрушечный» портфель, курсы и копилка.
+ *
  * Привязка родитель → ребёнок проверяется здесь по БД (в middleware нет Prisma).
+ * Прогресс «пути инвестора» читается из course_progress, а не из вёрстки:
+ * ребёнок видит, сколько уровней реально пройдено.
  *
  * Тема game прибита на поддерево через data-theme: CSS-переменные каскадом
  * перекрывают выбор next-themes, и ребёнок не может «выпасть» из игровой темы
@@ -27,11 +26,19 @@ export default async function ChildLayout({ children }: { children: React.ReactN
   const user = await getSessionUser();
   if (!user) redirect('/login');
 
+  let childId: string;
   try {
-    await assertChildAccess(user, null);
+    childId = await assertChildAccess(user, null);
   } catch {
     redirect('/dashboard?error=no_child_linked');
   }
+
+  const rows = await prisma.courseProgress.findMany({
+    where: { childId },
+    select: { courseId: true, levelId: true, score: true, total: true, completedAt: true },
+  });
+  const progress = summarize(rows);
+  const totalLevels = COURSES.reduce((sum, course) => sum + course.levels.length, 0);
 
   return (
     <div data-theme="game" className={styles.shell}>
@@ -49,20 +56,23 @@ export default async function ChildLayout({ children }: { children: React.ReactN
             <Link href="/child" className={styles.navLink}>
               Портфель
             </Link>
+            <Link href="/child#courses" className={styles.navLink}>
+              Курсы
+            </Link>
             <Link href="/child/goals" className={styles.navLink}>
-              Цели
+              Копилка
             </Link>
           </nav>
         </div>
 
         <div className={styles.progress}>
           <ProgressBar
-            value={DEMO_PROGRESS.value}
-            max={DEMO_PROGRESS.max}
+            value={progress.completedLevels}
+            max={Math.max(1, totalLevels)}
             tone="accent"
             size="md"
             label="Путь инвестора"
-            valueLabel={`${DEMO_PROGRESS.value} из ${DEMO_PROGRESS.max} шагов`}
+            valueLabel={`${progress.completedLevels} из ${totalLevels} уровней`}
           />
           <p className={styles.notice}>
             Здесь учатся на игрушечных деньгах. Настоящие счета доступны только взрослым.

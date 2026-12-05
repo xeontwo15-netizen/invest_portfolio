@@ -136,7 +136,13 @@ model User {
   portfolios        Portfolio[]
   brokerConnections BrokerConnection[]
   auditLogs         AuditLog[]
-  childProgress     ChildProgress[]
+  childProgress     CourseProgress[]
+  plan              UserPlan           @default(free) // тариф семьи: free — вводный курс и лимит демо-сделок
+  childProfiles     ChildProfile[]     @relation("ChildProfileOwner")
+  learningProfile   ChildProfile?      @relation("ChildProfileLearner")
+  demoPortfolio     DemoPortfolio?
+  piggyBanks        PiggyBank[]
+  deposits          Deposit[]
 
   @@index([parentId])
   @@index([role])
@@ -345,7 +351,40 @@ enum AuditAction {
   child_account_created
   child_account_unlinked
   child_progress_recorded
+  child_profile_updated // родитель изменил имя/возраст/согласие ребёнка
+  child_demo_trade // ребёнок совершил демо-сделку
+  child_piggy_goal_set // ребёнок поставил или изменил цель копилки
+  child_piggy_deposit // ребёнок отложил виртуальные деньги в копилку
+  child_deposit_opened // ребёнок открыл учебный вклад
   rate_limit_exceeded
+}
+
+/// Тариф семьи. free — вводный курс и лимит демо-сделок, pro — все курсы без лимита.
+enum UserPlan {
+  free
+  pro
+}
+
+/// Возрастная группа ребёнка: влияет на формулировки и объём материалов.
+enum AgeGroup {
+  age_6_9
+  age_10_13
+  age_14_17
+}
+
+/// Типы активов демо-портфеля. piggy_bank — «отложено в копилку», deposit — вклад.
+enum DemoAssetType {
+  stock
+  piggy_bank
+  deposit
+  other
+}
+
+/// Награда за уровень курса. Бронза — прошёл, серебро — ≥ 60 %, золото — без ошибок.
+enum CourseBadge {
+  bronze
+  silver
+  gold
 }
 
 model AuditLog {
@@ -367,21 +406,116 @@ model AuditLog {
   @@map("audit_log")
 }
 
-/// Прогресс обучения ребёнка. Родитель видит, что пройдено и сколько звёзд;
+/// Прогресс обучения ребёнка. Родитель видит, что пройдено и какие бейджи;
 /// ребёнок видит свой прогресс. Реальных денег здесь нет и быть не может.
-model ChildProgress {
-  id        String   @id @default(cuid())
-  childId   String   @map("child_id")
-  lessonId  String   @map("lesson_id")
-  stars     Int      @default(0)
-  attempts  Int      @default(0)
-  completed Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+model CourseProgress {
+  id          String       @id @default(cuid())
+  childId     String       @map("child_id")
+  courseId    String       @map("course_id")
+  levelId     String       @map("level_id")
+  score       Int          @default(0) // сколько ответов верных
+  total       Int          @default(0) // сколько вопросов было в уровне
+  badge       CourseBadge?
+  completedAt DateTime?    @map("completed_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
 
   child User @relation(fields: [childId], references: [id], onDelete: Cascade)
 
-  @@unique([childId, lessonId])
+  @@unique([childId, courseId, levelId])
   @@index([childId, updatedAt(sort: Desc)])
-  @@map("child_progress")
+  @@map("course_progress")
+}
+
+/// Профиль ребёнка в игровом контуре. Отдельная таблица, а не поля в User:
+/// согласие родителя, возрастная группа и аватар относятся только к обучению.
+/// parentId — кто оформил согласие, childId — на какого аккаунт заведён прогресс.
+model ChildProfile {
+  id                   String    @id @default(cuid())
+  parentId             String    @map("parent_id")
+  childId              String    @unique @map("child_id")
+  displayName          String    @map("display_name")
+  ageGroup             AgeGroup  @map("age_group")
+  avatarId             String    @default("mia") @map("avatar_id")
+  consentGivenByParent Boolean   @default(false) @map("consent_given_by_parent")
+  consentAt            DateTime? @map("consent_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  parent User @relation("ChildProfileOwner", fields: [parentId], references: [id], onDelete: Cascade)
+  child  User @relation("ChildProfileLearner", fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([parentId])
+  @@map("child_profiles")
+}
+
+/// Демо-портфель: виртуальные деньги, старт 10 000 ₽. Отдельная сущность, чтобы
+/// «покупки» ребёнка физически не могли смешаться с реальным Portfolio родителя.
+model DemoPortfolio {
+  id           String      @id @default(cuid())
+  childId      String      @unique @map("child_id")
+  balance      Decimal     @default(10000) @db.Decimal(14, 2) // свободные виртуальные деньги
+  /// Сколько демо-сделок ребёнок уже совершил: на тарифе free их число ограничено.
+  tradesCount  Int         @default(0) @map("trades_count")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  child  User        @relation(fields: [childId], references: [id], onDelete: Cascade)
+  assets DemoAsset[]
+
+  @@map("demo_portfolios")
+}
+
+/// Купленный в демо-портфеле актив. currentPrice — последняя известная цена
+/// (MOEX ISS или заглушка), buyPrice — цена покупки: на их разнице ребёнок видит рост.
+model DemoAsset {
+  id           String        @id @default(cuid())
+  portfolioId  String        @map("portfolio_id")
+  type         DemoAssetType
+  name         String
+  ticker       String? // код MOEX (SBER, GAZP…); null для «копилки»/вклада
+  quantity     Decimal       @default(0) @db.Decimal(18, 6)
+  buyPrice     Decimal       @default(0) @map("buy_price") @db.Decimal(18, 6)
+  currentPrice Decimal       @default(0) @map("current_price") @db.Decimal(18, 6)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  portfolio DemoPortfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId, type])
+  @@map("demo_assets")
+}
+
+/// Копилка: цель и «отложенные» виртуальные деньги. Одна цель на ребёнка
+/// в MVP; структура позволяет несколько, но API отдаёт активную.
+model PiggyBank {
+  id            String    @id @default(cuid())
+  childId       String    @map("child_id")
+  goalName      String    @map("goal_name")
+  targetAmount  Decimal   @map("target_amount") @db.Decimal(14, 2)
+  currentAmount Decimal   @default(0) @map("current_amount") @db.Decimal(14, 2)
+  deadline      DateTime?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  child User @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt(sort: Desc)])
+  @@map("piggy_banks")
+}
+
+/// Учебный вклад: параметры, из которых калькулятор сложного процента
+/// считает итог. Проценты не начисляются в БД — только на лету.
+model Deposit {
+  id          String   @id @default(cuid())
+  childId     String   @map("child_id")
+  amount      Decimal  @db.Decimal(14, 2)
+  ratePercent Decimal  @map("rate_percent") @db.Decimal(5, 2)
+  termMonths  Int      @map("term_months")
+  openedAt    DateTime @default(now()) @map("opened_at")
+
+  child User @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, openedAt(sort: Desc)])
+  @@map("deposits")
 }

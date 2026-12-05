@@ -97,8 +97,24 @@
 | `lib/screens/dashboard.ts` | данные главного экрана: активы, итоги, доход за 12 мес., ближайшая выплата, кеш `unstable_cache` 60 c/тег `dashboard` | `loadDashboardScreen`, `readDashboard` |
 | `lib/screens/asset.ts` | данные карточки актива: метрики, точки графика, выплаты, комиссии, доходность | `loadAssetDetail` |
 | `lib/screens/calendar.ts` | календарь: выплаты месяца, итоги, годовая полоса, ближайшие 6 | `loadCalendar` |
-| `lib/screens/child.ts` | демо-данные детского режима (копилка, вклад, портфель, квиз) — без реальных денег | `loadChildScreen` |
+| `lib/screens/child.ts` | витринные данные детского раздела для `/demo` (только предпросмотр, в проде не используется) | `loadChildScreen` |
+| `lib/moex.ts` | котировки MOEX ISS: запрос, кеш 5 мин, учебные заглушки при недоступности биржи | `getQuotes`, `getQuote`, `parseIssResponse`, `DEMO_TICKERS` |
+| `lib/child/profile.ts` | профиль ребёнка, возрастные группы, согласие родителя, тариф семьи | `getChildProfile`, `ensureChildProfile`, `updateChildProfile`, `planForChild` |
+| `lib/child/portfolio.ts` | демо-портфель: баланс, сделки, средняя цена, лимит сделок на `free` | `getDemoPortfolio`, `executeDemoTrade`, `ensureDemoPortfolio` |
+| `lib/child/savings.ts` | копилка (цель, прогресс) и учебные вклады (сложный процент) | `getPiggyBank`, `setPiggyGoal`, `addToPiggyBank`, `calculateDeposit`, `openDeposit` |
+| `lib/child/courses.ts` | контент курсов: карточки, вопросы, объяснения; правила тарифа и возраста | `COURSES`, `findCourse`, `findLevel`, `coursesForPlan`, `visibleForAge` |
+| `lib/child/progress.ts` | бейджи, баллы, разблокировка уровней, суммарный прогресс, реплики маскота | `badgeFor`, `pointsFor`, `isLevelUnlocked`, `summarize`, `mascotFeedback` |
+| `lib/child/grading.ts` | проверка ответов на сервере и upsert прогресса с сохранением лучшего результата | `submitLevel`, `CourseError` |
+| `lib/child/learning.ts` | сборка экрана курсов для SSR: доступные курсы, уровни, прогресс, контент уровня | `loadLearningView`, `levelContent` |
 | `lib/screens/demo-data.ts` | фиксированные данные для `/demo`: портфель, график, выплаты, календарь, брокеры, дети, тарифы, квиз | `DEMO_*` |
+
+### `components/screens/` — экраны детского режима
+
+| Файл | Ответственность |
+| --- | --- |
+| `components/screens/CoursesGrid.tsx` | сетка курсов и уровней: прогресс, бейджи, закрытые уровни |
+| `components/screens/CourseQuiz.tsx` | квиз: `answering` → `submitting` → `result` / `error`; ответы проверяет сервер |
+| `components/screens/ChildPlayground.tsx` | демо-портфель, копилка, учебный вклад (после мутации `router.refresh()`) |
 
 ## `prisma/`
 

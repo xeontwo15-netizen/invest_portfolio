@@ -183,20 +183,77 @@ export const createChildAccountSchema = z.object({
 export type CreateChildAccountInput = z.infer<typeof createChildAccountSchema>;
 
 /**
- * Результат прохождения урока ребёнком. `stars` — 0..3, `correct`/`total` —
- * сколько верно из скольких было. Валидируем и границы: ребёнок может прислать
- * что угодно из devtools, а прогресс показывается родителю.
+ * Детский режим.
+ *
+ * Правило: ребёнок может присылать только «намерение» (что купить, на какую
+ * сумму отложить, какой вариант ответа выбрать) — цены, проценты и правильные
+ * ответы считает сервер. Поэтому здесь нет полей `price`, `ratePercent`
+ * для сделок и нет правильных ответов для квиза.
  */
-export const childProgressSchema = z.object({
-  lessonId: z.string().trim().min(1, 'Нужен идентификатор урока').max(60),
-  stars: z.coerce.number().int().min(0).max(3),
-  correct: z.coerce.number().int().min(0).max(50),
-  total: z.coerce.number().int().min(1).max(50),
+
+/** Тикеры, которые есть в учебном магазине (см. lib/moex.ts). */
+export const demoTickerSchema = z.enum(['SBER', 'GAZP', 'LKOH', 'YNDX', 'MTSS']);
+
+export const demoAssetTypeSchema = z.enum(['stock', 'piggy_bank', 'deposit', 'other']);
+
+/** Покупка или продажа акции в демо-портфеле. */
+export const childTradeSchema = z.object({
+  ticker: demoTickerSchema,
+  side: z.enum(['buy', 'sell']),
+  quantity: z.coerce
+    .number()
+    .positive('Количество должно быть больше нуля')
+    .max(10_000, 'Слишком много для учебной сделки'),
 });
 
-export type ChildProgressInput = z.infer<typeof childProgressSchema>;
+export type ChildTradeInput = z.infer<typeof childTradeSchema>;
 
-/** Прогресс ребёнка: свой (child) или конкретного ребёнка (parent/admin). */
-export const childProgressQuerySchema = z.object({
-  childId: z.string().trim().min(1).max(40).optional(),
+/** Цель копилки: «Велосипед — 15 000 ₽» и, по желанию, срок. */
+export const piggyBankGoalSchema = z.object({
+  goalName: z.string().trim().min(1, 'Название цели обязательно').max(60),
+  targetAmount: z.coerce.number().positive('Сумма должна быть больше нуля').max(1_000_000),
+  deadline: isoDate.optional(),
 });
+
+export type PiggyBankGoalInput = z.infer<typeof piggyBankGoalSchema>;
+
+/** «Отложить в копилку» — сумма перевода из демо-баланса. */
+export const piggyDepositSchema = z.object({
+  amount: z.coerce.number().positive('Сумма должна быть больше нуля').max(1_000_000),
+});
+
+/** Учебный вклад: сумма и срок от ребёнка, ставка — из списка сервера. */
+export const childDepositSchema = z.object({
+  amount: z.coerce.number().min(100, 'Минимальная сумма — 100 ₽').max(1_000_000),
+  termMonths: z.coerce.number().int().min(2, 'Минимум 2 месяца').max(60, 'Максимум 60 месяцев'),
+  ratePercent: z.coerce.number().int().min(1).max(30),
+});
+
+export type ChildDepositInput = z.infer<typeof childDepositSchema>;
+
+/** Ответы на квиз: ровно один вариант на вопрос, индекс 0..3. */
+export const courseAnswerSchema = z.object({
+  courseId: z.string().trim().min(1).max(60),
+  levelId: z.string().trim().min(1).max(60),
+  answers: z
+    .array(
+      z.object({
+        questionId: z.string().trim().min(1).max(60),
+        optionIndex: z.coerce.number().int().min(0).max(3),
+      }),
+    )
+    .min(1, 'Нужно ответить хотя бы на один вопрос')
+    .max(20),
+});
+
+export type CourseAnswerInput = z.infer<typeof courseAnswerSchema>;
+
+/** Профиль ребёнка: правит родитель, ребёнок только читает. */
+export const childProfileSchema = z.object({
+  displayName: z.string().trim().min(1, 'Имя обязательно').max(60).optional(),
+  ageGroup: z.enum(['age_6_9', 'age_10_13', 'age_14_17']).optional(),
+  avatarId: z.enum(['mia', 'robot', 'fox', 'star']).optional(),
+  consent: z.boolean().optional(),
+});
+
+export type ChildProfileInput = z.infer<typeof childProfileSchema>;

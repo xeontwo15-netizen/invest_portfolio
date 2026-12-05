@@ -315,40 +315,113 @@ upsert по уникальному `(assetId, date, source='import')`, выпл�
 
 #### `GET /api/child-accounts` — прогресс обучения
 
-Каждый ребёнок в списке приходит с агрегатом прогресса:
+Каждый ребёнок в списке приходит с агрегатом прогресса курсов (никаких сумм —
+только оценки квизов):
 
 ```json
 { "data": { "items": [ { "id": "…", "name": "Аня", "email": "anya@example.com",
-  "progress": { "lessons": 1, "stars": 2, "lastActivityAt": "2026-12-05T19:00:00.000Z" } } ] } }
+  "progress": {
+    "lessons": 3, "points": 140, "badges": 1,
+    "lastActivityAt": "2026-12-05T19:00:00.000Z",
+    "lessonsDetail": [ { "courseId": "what-is-stock", "levelId": "basics",
+                         "score": 4, "total": 4, "badge": "gold",
+                         "updatedAt": "2026-12-05T19:00:00.000Z" } ] } } ] } }
 ```
 
-### Прогресс ребёнка
+### Детский режим (виртуальные деньги)
 
-Доступно ребёнку (только свой контур) и родителю (только его дети) — правило
-`assertChildAccess` из `lib/rbac.ts`.
+Всё ниже живёт в таблицах `child_*` и не пересекается с реальным портфелем.
+Полное описание — [child-mode.md](child-mode.md).
 
-#### `GET /api/child-progress?childId=…`
+Общее для всех роутов: `requireUser` → `assertChildAccess` (свой ребёнок,
+ребёнок родителя или admin) → проверка тарифа (`free`/`pro`).
 
-`childId` необязателен: ребёнок и так видит только себя, родитель без параметра
-получает первого ребёнка.
+#### `GET /api/child/portfolio`
+
+Демо-портфель, котировки и «магазин» учебных акций:
 
 ```json
-{ "data": { "childId": "…",
-  "lessons": [ { "lessonId": "money-basics", "stars": 2, "attempts": 1, "completed": true,
-                 "updatedAt": "2026-12-05T19:00:00.000Z" } ],
-  "totals": { "lessons": 1, "stars": 2 } } }
+{ "data": { "portfolioId": "…", "balance": 5200, "investedValue": 4700,
+  "totalValue": 9900, "totalProfit": -100, "totalProfitPercent": -1,
+  "tradesCount": 2, "tradesLimit": 3, "tradesLeft": 1,
+  "assets": [ { "id": "…", "type": "stock", "name": "Сбербанк", "ticker": "SBER",
+                "quantity": 10, "buyPrice": 280, "currentPrice": 285.5,
+                "value": 2855, "profit": 55, "profitPercent": 1.96 } ],
+  "quotes": { "source": "moex", "asOf": "2026-12-05T10:00:00.000Z", "mixed": false },
+  "shop": [ { "ticker": "SBER", "name": "Сбербанк", "price": 285.5, "source": "moex" } ] } }
 ```
 
-#### `POST /api/child-progress`
+`quotes.source = "fallback"` означает, что биржа не ответила и цены учебные —
+интерфейс обязан это показать.
+
+#### `POST /api/child/portfolio` (и `/api/child/portfolio/trade`)
 
 ```json
-{ "lessonId": "money-basics", "stars": 2, "correct": 2, "total": 3 }
+{ "ticker": "SBER", "side": "buy", "quantity": 2 }
 ```
 
-`200` + обновлённая запись. Запись одна на урок: `attempts` растёт, `stars` не
-понижается (`Math.max`). `correct > total` → `422`. Событие
-`child_progress_recorded` попадает в `audit_log`.
+`200` + `{ trade, portfolio }`. Правила: `side=sell` требует достаточного
+количества, сумма покупки ≤ баланса, на тарифе `free` — максимум 3 сделки
+(`422 trade_limit_reached`). Средняя цена покупки пересчитывается.
 
+#### `GET /api/child/piggy-bank` / `POST /api/child/piggy-bank`
+
+`GET` → `{ goal: { goalName, targetAmount, currentAmount, remaining, percent, deadline, daysLeft } | null }`.
+
+`POST` двумя формами:
+
+```json
+{ "goalName": "Велосипед", "targetAmount": 15000, "deadline": "2027-06-01" }
+{ "amount": 500 }
+```
+
+Первая ставит/меняет цель, вторая переводит виртуальные деньги из демо-баланса
+в копилку (`422` при недостатке денег). События: `child_piggy_goal_set`,
+`child_piggy_deposit`.
+
+#### `GET /api/child/deposit` / `POST /api/child/deposit`
+
+`GET` → счётчик вкладов, `POST` открывает вклад:
+
+```json
+{ "amount": 1000, "termMonths": 12, "ratePercent": 12 }
+```
+
+Ставка — одна из `6 | 8 | 12 | 16`, срок 2–60 месяцев, минимум 100 ₽
+(`422 invalid_rate` / `422` с текстом ошибки). Проценты капитализируются
+каждый месяц; ответ содержит `finalAmount`, `interest` и точки `monthly`.
+
+#### `GET /api/child/course` / `POST /api/child/course`
+
+`GET ?courseId=…&levelId=…` — контент уровня: карточки и вопросы **без
+правильных ответов**. Без параметров — список курсов, уровней и прогресс.
+
+`POST` — отправка ответов:
+
+```json
+{ "courseId": "what-is-stock", "levelId": "basics",
+  "answers": [ { "questionId": "q1", "optionIndex": 2 } ] }
+```
+
+`200`:
+
+```json
+{ "data": { "score": 3, "total": 4, "badge": "silver", "points": 40,
+  "passed": true, "bestScore": 3,
+  "feedback": { "mood": "success", "text": "…" },
+  "results": [ { "questionId": "q1", "correct": true, "correctIndex": 2,
+                 "explanation": "…" } ] } }
+```
+
+Прогресс хранит лучший результат; открытие следующего уровня — после
+`completedAt != null`. `403`/`422` — курс недоступен по тарифу или уровни не
+найдены.
+
+#### `GET /api/child/profile` / `PATCH /api/child/profile`
+
+`GET` → `{ childId, profile, plan }`. `PATCH` — только родитель/admin
+(`403 forbidden_for_child` для ребёнка): `{ displayName?, ageGroup?, avatarId?,
+consent? }`.
 ### Ограничение частоты запросов
 
 На группы `/api/brokers/*` и `/api/import/*` действует лимит **10 запросов в

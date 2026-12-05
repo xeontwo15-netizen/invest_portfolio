@@ -26,7 +26,8 @@ export type ChildAccount = {
   createdAt: string;
   progress?: {
     lessons: number;
-    stars: number;
+    points: number;
+    badges: number;
     lastActivityAt: string | null;
   };
 };
@@ -141,8 +142,8 @@ export function SettingsPanel({
                     <span className={styles.childMeta}>добавлен {formatDate(child.createdAt)}</span>
                     <span className={styles.childProgress}>
                       {child.progress && child.progress.lessons > 0
-                        ? `уроков: ${child.progress.lessons} · звёзд: ${child.progress.stars} · последнее занятие ${formatDate(child.progress.lastActivityAt ?? child.createdAt)}`
-                        : 'ещё не проходил уроки'}
+                        ? `уровней пройдено: ${child.progress.lessons} · баллов: ${child.progress.points} · бейджей: ${child.progress.badges} · последнее занятие ${formatDate(child.progress.lastActivityAt ?? child.createdAt)}`
+                        : 'ещё не проходил курсы'}
                     </span>
                   </div>
                   {canManageChildren ? (

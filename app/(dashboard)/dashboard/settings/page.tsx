@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { SettingsPanel, type ChildAccount } from '@/components/screens/SettingsPanel';
 import { prisma } from '@/lib/prisma';
+import { pointsFor } from '@/lib/child/progress';
 import { requirePageUser } from '@/lib/rbac';
 import styles from './page.module.css';
 
@@ -54,10 +55,11 @@ export default async function SettingsPage() {
           name: true,
           email: true,
           createdAt: true,
-          // Родитель видит прогресс обучения ребёнка: уроки, звёзды, последнюю
-          // активность. Реальные суммы сюда не попадают по определению таблицы.
+          // Родитель видит прогресс обучения ребёнка: пройденные уровни курсов,
+          // баллы и бейджи. Реальные суммы сюда не попадают по определению
+          // таблиц детского режима (course_progress знает только оценки).
           childProgress: {
-            select: { stars: true, completed: true, updatedAt: true },
+            select: { score: true, total: true, completedAt: true, updatedAt: true },
             orderBy: { updatedAt: 'desc' },
           },
         },
@@ -71,8 +73,9 @@ export default async function SettingsPage() {
     email: row.email,
     createdAt: row.createdAt.toISOString(),
     progress: {
-      lessons: row.childProgress.filter((item) => item.completed).length,
-      stars: row.childProgress.reduce((sum, item) => sum + item.stars, 0),
+      lessons: row.childProgress.filter((item) => item.completedAt !== null).length,
+      points: row.childProgress.reduce((sum, item) => sum + pointsFor(item.score, item.total), 0),
+      badges: row.childProgress.filter((item) => item.completedAt !== null && item.score === item.total).length,
       lastActivityAt: row.childProgress[0]?.updatedAt.toISOString() ?? null,
     },
   }));

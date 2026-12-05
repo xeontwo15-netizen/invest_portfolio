@@ -30,6 +30,7 @@
 | Токены брокеров: AES-256-GCM в БД, на клиент не уходят | реализовано | [lib/encryption.ts](lib/encryption.ts) |
 | Импорт CSV/Excel отчётов через Yandex Object Storage | заготовка | [lib/storage.ts](lib/storage.ts) |
 | UI: экраны, состояния, три темы, маскот | реализовано | [docs/screens.md](docs/screens.md), [docs/ui-kit.md](docs/ui-kit.md) |
+| Детский режим: демо-портфель на реальных ценах MOEX, копилка, вклад, 4 курса с квизами | реализовано | [docs/child-mode.md](docs/child-mode.md) |
 | Безопасность: согласие, rate limiting, audit_log | реализовано | [docs/security.md](docs/security.md) |
 | CI/CD и два окружения (staging/production) | реализовано | [docs/ci-cd.md](docs/ci-cd.md), [infra/](infra/README.md) |
 | Транзакции покупок/продаж, себестоимость по FIFO | в бэклоге | [docs/roadmap.md](docs/roadmap.md) |
@@ -321,6 +322,7 @@ feature/*  ──PR──▶  develop  ──авто──▶  staging  (миг
 | [docs/data-model.md](docs/data-model.md) | сущности, инварианты, индексы, миграции |
 | [docs/api.md](docs/api.md) | REST-эндпоинты, форматы, коды ошибок, примеры |
 | [docs/access-control.md](docs/access-control.md) | роли, детский режим, порядок проверок |
+| [docs/child-mode.md](docs/child-mode.md) | детский режим: модели, тарифы, котировки MOEX, курсы, баллы и бейджи |
 | [docs/deployment.md](docs/deployment.md) | две VM, Compose, nginx, секреты из Lockbox, бэкапы |
 | [docs/ci-cd.md](docs/ci-cd.md) | ветки, PR-правила, GitHub Actions, политика миграций, откат |
 | [docs/prod-checklist.md](docs/prod-checklist.md) | чек-лист «готов к production» |

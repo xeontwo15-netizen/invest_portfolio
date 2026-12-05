@@ -1,22 +1,27 @@
 import { redirect } from 'next/navigation';
 
+import { ChildPlayground } from '@/components/screens/ChildPlayground';
+import { CoursesGrid } from '@/components/screens/CoursesGrid';
+import { Badge } from '@/components/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Mascot } from '@/components/ui/Mascot';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '@/components/ui/Table';
-import { Quiz } from '@/components/screens/Quiz';
-import { loadChildScreen } from '@/lib/screens/child';
+import { loadLearningView } from '@/lib/child/learning';
+import { ensureChildProfile, getChildProfile } from '@/lib/child/profile';
+import { getDemoPortfolio } from '@/lib/child/portfolio';
+import { getPiggyBank, listDeposits } from '@/lib/child/savings';
 import { assertChildAccess, getSessionUser } from '@/lib/rbac';
-import { formatMoney, formatPercent } from '@/lib/format';
 import styles from './page.module.css';
 
 /**
- * Детский режим.
+ * Детский режим: учебный портфель, копилка, вклад и курсы.
  *
- * Игрушечные деньги, никаких реальных счетов: суммы приходят из
- * lib/screens/child.ts как демо-данные, ребёнок не может ничего «потратить».
+ * Всё на виртуальных деньгах. Реальные суммы родителя сюда не попадают
+ * физически: страница читает только таблицы child_* (профиль, демо-портфель,
+ * копилка, вклады, прогресс курсов) и ни одного запроса к Portfolio/Asset.
+ *
  * Привязка проверяется в layout и повторно здесь — страницу можно запросить
- * напрямую, минуя layout-переход.
+ * напрямую по адресу.
  */
 
 export const dynamic = 'force-dynamic';
@@ -32,112 +37,89 @@ export default async function ChildPage() {
     redirect('/dashboard?error=no_child_linked');
   }
 
-  const data = await loadChildScreen(childId);
-  if (!data) redirect('/dashboard?error=no_child_data');
+  // Профиль создаётся лениво: ребёнок мог появиться до включения детского
+  // режима. Согласие родителя при этом уже записано в audit_log (см. API).
+  const existingProfile = await getChildProfile(childId);
+  const profile =
+    existingProfile ??
+    (await ensureChildProfile({
+      childId,
+      parentId: user.role === 'child' ? user.parentId : user.id,
+      displayName: user.name ?? 'Друг',
+    }));
 
-  const { piggyBank, deposit, demoPortfolio, quiz, progress } = data;
-  const goalPercent = Math.min(100, Math.round((piggyBank.amount / piggyBank.goalTarget) * 100));
+  const learning = await loadLearningView(childId, profile.ageGroup);
+  const [portfolio, piggyBank, deposits] = await Promise.all([
+    getDemoPortfolio(childId, learning.plan),
+    getPiggyBank(childId),
+    listDeposits(childId),
+  ]);
+
+  const { summary } = learning;
+  const totalLevels = learning.courses.reduce((sum, course) => sum + course.levels.length, 0);
+  const badgeCount = summary.badges.gold + summary.badges.silver + summary.badges.bronze;
 
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
         <Mascot pose="hello" size={112} />
         <div className={styles.heroText}>
-          <h1 className={styles.heroTitle}>Привет{data.childName ? `, ${data.childName}` : ''}! Я Мия</h1>
+          <h1 className={styles.heroTitle}>Привет, {profile.displayName}! Я Мия</h1>
           <p className={styles.heroLead}>
-            Здесь всё понарошку, как в игре: копилка, вклад и акции. Никаких настоящих денег — только тренировка. Давай
-            разберёмся, откуда берутся деньги.
+            Здесь всё понарошку, как в игре: акции, копилка и вклад на виртуальные деньги. Ошибки ничего не стоят —
+            зато видно, как растут и падают цены.
           </p>
-          <div className={styles.stars} aria-label={`Звёзд: ${progress.stars} из ${progress.total}`}>
-            {Array.from({ length: progress.total }).map((_, index) => (
-              <span key={index} className={index < progress.stars ? styles.starOn : styles.starOff} aria-hidden>
+
+          <div className={styles.stars} aria-label={`Баллов: ${summary.points}, бейджей: ${badgeCount}`}>
+            {Array.from({ length: totalLevels }).map((_, index) => (
+              <span
+                key={index}
+                className={index < summary.completedLevels ? styles.starOn : styles.starOff}
+                aria-hidden
+              >
                 ★
               </span>
             ))}
-            <span className={styles.starsText}>{progress.label}</span>
+            <span className={styles.starsText}>
+              {summary.completedLevels} из {totalLevels} уровней · {summary.points} баллов
+            </span>
           </div>
         </div>
       </section>
 
-      <div className={styles.grid}>
-        <Card variant="elevated">
-          <CardHeader title="Копилка" subtitle={piggyBank.goalTitle} />
-          <CardBody>
-            <p className={styles.bigValue}>{formatMoney(piggyBank.amount, piggyBank.currency)}</p>
-            <ProgressBar
-              value={goalPercent}
-              max={100}
-              tone="accent"
-              size="lg"
-              label="Цель копилки"
-              valueLabel={`${goalPercent}% цели`}
-            />
-            <p className={styles.cardHint}>
-              Осталось {formatMoney(piggyBank.goalTarget - piggyBank.amount, piggyBank.currency)} — и цель твоя!
-            </p>
-          </CardBody>
-        </Card>
+      <ChildPlayground portfolio={portfolio} piggyBank={piggyBank} deposits={deposits} />
 
-        <Card variant="elevated">
-          <CardHeader title="Вклад" subtitle="Деньги лежат в банке и потихоньку растут" />
-          <CardBody>
-            <p className={styles.bigValue}>{formatMoney(deposit.amount, deposit.currency)}</p>
-            <dl className={styles.facts}>
-              <div>
-                <dt>Процент</dt>
-                <dd>{formatPercent(deposit.ratePct, 1)} в год</dd>
-              </div>
-              <div>
-                <dt>Осталось</dt>
-                <dd>{deposit.monthsLeft} мес.</dd>
-              </div>
-            </dl>
-            <p className={styles.cardHint}>Вклад — это когда ты даёшь банку деньги в долг, а он платит проценты.</p>
-          </CardBody>
-        </Card>
-      </div>
+      <section className={styles.coursesSection} id="courses">
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle}>Курсы</h2>
+          <Badge tone={learning.plan === 'pro' ? 'accent' : 'neutral'} variant="soft" size="sm">
+            {learning.plan === 'pro' ? 'Тариф «Семейный»: все курсы' : 'Бесплатный тариф: вводный курс'}
+          </Badge>
+        </div>
+        <p className={styles.sectionHint}>
+          Короткие карточки, потом четыре варианта ответа — и Мия объясняет, почему так. Для {learning.ageGroupLabel}.
+        </p>
 
-      <Card variant="elevated" padding="none">
-        <CardHeader
-          title="Демо-портфель"
-          subtitle={`Всего ${formatMoney(demoPortfolio.totalValue, demoPortfolio.currency)} — три понятных примера`}
-        />
-        <CardBody className={styles.tableBody}>
-          <Table density="comfortable">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Что это</TableHeaderCell>
-                <TableHeaderCell>Тип</TableHeaderCell>
-                <TableHeaderCell align="right">Сколько</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {demoPortfolio.items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <span className={styles.itemName}>
-                      <span aria-hidden>{item.emoji}</span> {item.name}
-                    </span>
-                  </TableCell>
-                  <TableCell muted>{item.kind}</TableCell>
-                  <TableCell align="right">{formatMoney(item.amount, demoPortfolio.currency)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardBody>
-      </Card>
+        <CoursesGrid courses={learning.courses} />
+      </section>
 
       <Card variant="elevated">
-        <CardHeader title="Мини-квиз" subtitle="Три вопроса — и ты знаешь больше, чем вчера" />
+        <CardHeader title="Путь инвестора" subtitle="Чем больше уровней пройдено, тем выше бейдж" />
         <CardBody>
-          <Quiz questions={quiz} recordUrl="/api/child-progress" lessonId="money-basics" />
+          <ProgressBar
+            value={summary.completedLevels}
+            max={Math.max(1, totalLevels)}
+            tone="accent"
+            size="lg"
+            label="Пройдено уровней"
+            valueLabel={`${summary.completedLevels} из ${totalLevels}`}
+          />
+          <p className={styles.disclaimer}>
+            Детский режим — тренажёр. Настоящие деньги, брокерские счета и вклады доступны только в аккаунте
+            взрослого.
+          </p>
         </CardBody>
       </Card>
-
-      <p className={styles.disclaimer}>
-        Детский режим — это тренажёр. Настоящие деньги, брокерские счета и вклады доступны только в аккаунте взрослого.
-      </p>
     </div>
   );
 }

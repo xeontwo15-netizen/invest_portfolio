@@ -25,6 +25,13 @@ export type RateLimitRule = {
 export const RATE_LIMIT_RULES = {
   brokers: { limit: 10, windowMs: 60_000 },
   imports: { limit: 10, windowMs: 60_000 },
+  /**
+   * Детский режим: счётчик не про безопасность, а про «не долби кнопку».
+   * Ребёнок охотно жмёт «Купить» десять раз подряд, а каждая сделка — это
+   * запись в БД и запрос котировок, поэтому 30 действий в минуту достаточно
+   * и при этом не мешает играть.
+   */
+  child: { limit: 30, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;
