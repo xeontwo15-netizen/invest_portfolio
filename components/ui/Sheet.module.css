@@ -1,0 +1,144 @@
+.sheet {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(100% - var(--space-6), 100%);
+  max-height: 100vh;
+  padding: 0;
+  margin: 0;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 0;
+  box-shadow: var(--shadow-lg);
+}
+
+/*
+ * Важно: авторское правило `display: flex` выше перебивает браузерное
+ * `dialog:not([open]) { display: none }`, поэтому закрытую панель нужно
+ * скрывать явно — иначе она остаётся в потоке после первого рендера.
+ */
+.sheet:not([open]) {
+  display: none;
+}
+
+.sheet::backdrop {
+  background: rgb(9 11 16 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.right {
+  right: 0;
+  border-left: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.left {
+  left: 0;
+  border-right: 1px solid var(--border-strong);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+.right[open] {
+  animation: slide-right var(--duration-slow) var(--ease-out);
+}
+
+.left[open] {
+  animation: slide-left var(--duration-slow) var(--ease-out);
+}
+
+@keyframes slide-right {
+  from {
+    transform: translateX(24px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes slide-left {
+  from {
+    transform: translateX(-24px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+}
+
+.sm {
+  max-width: 320px;
+}
+
+.md {
+  max-width: 420px;
+}
+
+.lg {
+  max-width: 560px;
+}
+
+.full {
+  max-width: 100%;
+}
+
+.head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.close {
+  width: 32px;
+  height: 32px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.close:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.body {
+  flex: 1 1 auto;
+  padding: var(--space-4);
+  overflow: auto;
+  font-size: var(--fs-sm);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
+}

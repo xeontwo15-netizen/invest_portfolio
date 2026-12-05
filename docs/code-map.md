@@ -215,3 +215,24 @@
 6. `components/themes/tokens.css` — из чего собирается любой экран (см. [ui-kit.md](ui-kit.md)).
 7. `lib/screens/dashboard.ts` + `app/(dashboard)/dashboard/page.tsx` — эталон «сервер собирает данные, клиент только интерактив» (см. [screens.md](screens.md)).
 8. `.github/workflows/deploy.yml` + `infra/scripts/deploy.sh` — как код доезжает до VM и что происходит при провале (см. [ci-cd.md](ci-cd.md)).
+
+### UI-кит и доменные компоненты (второй этап)
+
+| Файл | Ответственность |
+|---|---|
+| `app/(dev)/ui-kit/page.tsx` | витрина: серверная обёртка, метаданные, `robots: noindex` |
+| `app/(dev)/ui-kit/UiKitGallery.tsx` | клиентская витрина: секции компонентов и блок «три темы рядом» |
+| `components/ui/Input.tsx` | поле ввода: лейбл, подсказка, ошибка, иконка, суффикс |
+| `components/ui/Select.tsx` | нативный `<select>` (`Select`) и кастомный listbox (`SelectList`) |
+| `components/ui/Tabs.tsx` | вкладки портфелей: roving tabindex, стрелки, `TabPanel` |
+| `components/ui/Dialog.tsx` | модальное окно на нативном `<dialog>` + `showModal()` |
+| `components/ui/Sheet.tsx` | боковая панель (мобильное меню) на `<dialog>` |
+| `components/ui/Toast.tsx` | `ToastProvider` + `useToast`, автоскрытие, пауза на hover |
+| `components/ui/Tooltip.tsx` | подсказка на hover/focus, `aria-describedby` |
+| `components/dashboard/PortfolioSummary.tsx` | стоимость, изменение за день, доход в год, ближайшая выплата |
+| `components/dashboard/AssetRow.tsx` | строка актива и её заголовок, колонки по container query |
+| `components/dashboard/AssetChart.tsx` | график оценок на SVG, цвета из токенов |
+| `components/dashboard/CashflowList.tsx` | история выплат: получено / план / отменено |
+| `components/brokers/BrokerCard.tsx` | карточка брокера: API-токен или отчёт-парсер |
+| `components/child/MascotGuide.tsx` | маскот + реплика (пузырь), три размера |
+| `public/mascot/placeholder.png` | заглушка маскота для `MascotGuide` по умолчанию |

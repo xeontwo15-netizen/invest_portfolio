@@ -1,0 +1,139 @@
+.row {
+  /* Строка сама задаёт контейнер: компонент живёт и в широкой таблице,
+     и в узкой карточке на витрине, поэтому реагируем на свою ширину,
+     а не на ширину окна. */
+  container: asset-row / inline-size;
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 2fr) minmax(72px, 0.7fr) minmax(96px, 1fr) minmax(72px, 0.7fr) minmax(64px, 0.6fr);
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+}
+
+@container asset-row (max-width: 560px) {
+  .grid {
+    grid-template-columns: 32px minmax(0, 1fr) minmax(96px, auto);
+  }
+
+  .quantity,
+  .change {
+    display: none;
+  }
+}
+
+@container asset-row (max-width: 380px) {
+  .grid {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+
+  .yield {
+    display: none;
+  }
+}
+
+.clickable {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.clickable:hover {
+  background: var(--bg-hover);
+}
+
+.clickable:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.header {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  border-bottom-color: var(--border-strong);
+}
+
+/* Те же классы, что у ячеек строки, — чтобы при скрытии колонок
+   заголовок и данные прятались синхронно. Вес и цвет здесь свои. */
+.header .quantity,
+.header .value,
+.header .yield,
+.header .change {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-sm);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nameText {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+}
+
+.quantity,
+.value,
+.yield,
+.change {
+  font-family: var(--font-numeric);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.value {
+  font-weight: var(--fw-semibold);
+}
+
+.up {
+  color: var(--success);
+}
+
+.down {
+  color: var(--danger);
+}

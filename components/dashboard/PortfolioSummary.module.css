@@ -1,0 +1,132 @@
+.summary {
+  /* Компонент сам задаёт контейнер: на дашборде он во всю ширину,
+     на витрине — в узкой панели темы. Реагируем на свою ширину. */
+  container: portfolio-summary / inline-size;
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-6);
+}
+
+@container portfolio-summary (max-width: 620px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .facts {
+    gap: var(--space-4);
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.total {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-numeric);
+  font-size: clamp(28px, 4vw, var(--fs-4xl));
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+  color: var(--text);
+}
+
+.placeholder {
+  color: var(--text-subtle);
+}
+
+.change {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-numeric);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.up {
+  color: var(--success);
+}
+
+.down {
+  color: var(--danger);
+}
+
+.pct {
+  font-size: var(--fs-xs);
+  opacity: 0.85;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .facts {
+    gap: var(--space-4);
+  }
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 148px;
+}
+
+.fact dt {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.value {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-2xs);
+  color: var(--text-subtle);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

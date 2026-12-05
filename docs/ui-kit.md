@@ -204,3 +204,47 @@ public/mascot/                      5 поз Мии (docs/mascot.md)
    ошибка (`ErrorState` с `retry`), частичный кеш — бейдж «данные на вчера».
 5. Проверка в трёх темах: `/dashboard/design` и ручное переключение.
 6. Клавиатура: Tab по всем действиям, видимый фокус, `Esc` закрывает модалки.
+
+## 7. Компоненты уровня приложения (второй этап)
+
+Фундамент (`components/ui/`) и доменный слой (`components/dashboard|brokers|child/`).
+Все — на токенах, без хардкода цветов; формы — `forwardRef`; оверлеи — нативный
+`<dialog>`, поэтому фокус-ловушка, `Esc` и возврат фокуса работают без библиотек.
+
+| Компонент | Ключевые пропсы | A11y / поведение |
+|---|---|---|
+| `Input` | `label`, `error`, `hint`, `iconLeft`, `suffix`, `inputSize`, `hideLabel` | `aria-invalid`, `aria-describedby` на ошибку и подсказку, ошибка с `role="alert"` |
+| `Select` | `label`, `options`, `error`, `hint`, `selectSize` | нативный `<select>` + `forwardRef`: на мобильном системный пикер |
+| `SelectList` | `value`, `onChange`, `options`, `label` | `role="listbox"/"option"`, `aria-activedescendant`, ↑↓ Home End Enter Esc |
+| `Tabs` / `TabPanel` | `items`, `value`/`defaultValue`, `onChange`, `variant` | roving tabindex, ←→ Home End, `aria-selected`, `aria-controls` |
+| `Dialog` | `open`, `onClose`, `title`, `description`, `footer`, `size` | `showModal()`, `onCancel` на Esc, клик по фону, возврат фокуса |
+| `Sheet` | `open`, `onClose`, `title`, `side`, `size`, `footer` | тот же нативный `<dialog>`; закрытая панель скрыта через `[open]` |
+| `Toast` / `useToast` | `toast({tone,title,description,duration})`, `dismiss` | `aria-live="polite"`, ошибки `role="alert"`, пауза на hover/focus, максимум 4 |
+| `Tooltip` | `content`, `side`, `disabled` | показ на hover и focus, `aria-describedby`, `role="tooltip"`, Esc |
+| `PortfolioSummary` | `total`, `changeAbs/Pct`, `incomeYear`, `nextPayment` | числа `tabular-nums`, знак — часть значения, «за день» для скринридера |
+| `AssetRow` / `AssetRowHeader` | `type`, `name`, `quantity`, `value`, `yieldPct`, `changePct`, `stale` | кликабельная строка — `<button>`; колонки скрываются по **контейнеру** |
+| `AssetChart` | `points`, `currency`, `height`, `interactive` | SVG без библиотек, `role="img"`, точки фокусируемы с `aria-label` |
+| `CashflowList` | `items[{date,title,type,amount,status}]`, `emptyText` | статус — текстом и бейджем, не только цветом |
+| `BrokerCard` | `broker`, `label`, `method`, `status`, `connectedAt`, `onConnect`, `onSync` | статус дублируется подписью; парсер ведёт на импорт |
+| `MascotGuide` | `message`, `pose`, `src`, `size`, `layout`, `action` | реплика — текст интерфейса, картинка декоративна |
+
+### Про адаптивность доменных компонентов
+
+`AssetRow`, `AssetRowHeader` и `PortfolioSummary` объявляют себя контейнерами
+(`container: name / inline-size`) и реагируют на **свою** ширину, а не на ширину
+окна: иначе в узкой карточке (витрина, сайдбар, панель темы) шестиколоночная
+таблица наезжает сама на себя. Заголовок и строка используют одни и те же классы
+ячеек, поэтому колонки скрываются синхронно.
+
+### Чего нет и почему
+
+- **framer-motion** не установлен: анимации оверлеев и тостов сделаны на CSS
+  (`@keyframes`, `prefers-reduced-motion`). Библиотека стоит ~40 КБ на клиенте
+  ради двух переходов.
+- **recharts** не установлен: график — свой SVG на 120 строк, цвета из токенов,
+  без ResizeObserver и без гидрации.
+- **lucide-react** не установлен: иконки в проекте — эмодзи и текстовые глифы;
+  если понадобится настоящий набор, это отдельное решение (вес и стилистика).
+
+Если решим добавить эти пакеты — сначала A/B/C по Tailwind из аудита,
+иначе получим три системы стилей одновременно.
