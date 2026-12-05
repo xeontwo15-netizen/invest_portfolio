@@ -1,0 +1,300 @@
+// ---------------------------------------------------------------------------
+// Investment tracker — data layer.
+//
+// Hard rules encoded here (see README):
+//   1. Asset NEVER stores the current price / current value. The only source of
+//      a price is the latest Valuation row (see Asset.valuations).
+//   2. No derived return/yield columns anywhere — everything is computed on the
+//      fly in lib/portfolio-metrics.ts from Valuations + Cashflows.
+//   3. Closing an asset sets status = closed + closedAt. Assets and their
+//      Cashflows are never deleted (onDelete: Restrict), history stays intact.
+// ---------------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Yandex Cloud Managed PostgreSQL: DATABASE_URL points at the connection
+  // pooler (6432), DIRECT_DATABASE_URL at the primary (5432) for migrations.
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ------------------------------- enums -------------------------------------
+
+enum UserRole {
+  parent
+  child
+  admin
+}
+
+enum Currency {
+  RUB
+  USD
+  EUR
+  CNY
+  KZT
+  GBP
+  CHF
+  HKD
+}
+
+enum AssetType {
+  stock
+  bond
+  etf
+  crypto
+  deposit
+  realty
+  metal
+  loan_given
+  pension
+  structured
+  other
+}
+
+enum AssetStatus {
+  open
+  closed
+}
+
+enum ValuationSource {
+  manual
+  broker
+  api
+  import
+}
+
+enum CashflowType {
+  dividend
+  coupon
+  rent
+  interest
+  amortization
+  deposit_topup
+  withdrawal
+  fee
+  other
+}
+
+enum CashflowStatus {
+  planned
+  expected
+  received
+  partially_received
+  missed
+  cancelled
+}
+
+enum CashflowRecurrence {
+  none
+  monthly
+  quarterly
+  semiannual
+  annual
+  irregular
+}
+
+enum Broker {
+  tinkoff
+  finam
+  bcs
+  sber
+  vtb
+  alfa
+  other
+}
+
+enum ConnectionStatus {
+  active
+  expired
+  revoked
+  error
+}
+
+// ------------------------------- auth --------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified")
+  name          String?
+  image         String?
+  passwordHash  String?   @map("password_hash") // null for OAuth-only accounts
+  role          UserRole  @default(parent)
+  parentId      String?   @map("parent_id") // set only for role = child
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  parent            User?              @relation("UserHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children          User[]             @relation("UserHierarchy")
+  accounts          Account[]
+  sessions          Session[]
+  portfolios        Portfolio[]
+  brokerConnections BrokerConnection[]
+
+  @@index([parentId])
+  @@index([role])
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------------------------- domain ---------------------------------------
+
+model Portfolio {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  name         String
+  baseCurrency Currency @default(RUB) @map("base_currency")
+  isDefault    Boolean  @default(false) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets            Asset[]
+  brokerConnections BrokerConnection[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("portfolios")
+}
+
+/// Current price/value is NEVER stored here — only in Valuation.
+model Asset {
+  id          String      @id @default(cuid())
+  portfolioId String      @map("portfolio_id")
+  type        AssetType
+  subtype     String? // e.g. "corporate", "ofz", "reit", "stablecoin"
+  name        String
+  ticker      String?
+  currency    Currency    @default(RUB)
+  quantity    Decimal     @default(0) @db.Decimal(28, 10) // fractional for crypto
+  unit        String      @default("pcs") // pcs | g | sqm | contract
+  openedAt    DateTime    @map("opened_at") @db.Date
+  closedAt    DateTime?   @map("closed_at") @db.Date // set together with status = closed
+  status      AssetStatus @default(open)
+  metadata    Json        @default("{}") @db.JsonB // broker-specific payload, ISIN, coupon rate, ...
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  portfolio  Portfolio  @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  valuations Valuation[]
+  cashflows  Cashflow[]
+
+  @@index([portfolioId, status])
+  @@index([type])
+  @@index([ticker])
+  @@map("assets")
+}
+
+/// Append-only price history. Latest row (date desc, createdAt desc) = current price.
+model Valuation {
+  id                 String          @id @default(cuid())
+  assetId            String          @map("asset_id")
+  date               DateTime        @db.Date
+  price              Decimal?        @db.Decimal(20, 8) // per unit
+  value              Decimal         @db.Decimal(20, 2) // whole position on `date`
+  currency           Currency        @default(RUB)
+  source             ValuationSource @default(manual)
+  commission         Decimal         @default(0) @db.Decimal(20, 2)
+  exchangeCommission Decimal         @default(0) @db.Decimal(20, 2) @map("exchange_commission")
+  createdAt          DateTime        @default(now()) @map("created_at")
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  // Idempotent import: one row per asset/day/source
+  @@unique([assetId, date, source])
+  @@index([assetId, date(sort: Desc)])
+  @@map("valuations")
+}
+
+/// Dividends, coupons, rent, deposits. Rows are NEVER deleted when an asset is
+/// closed — only status changes, so the income history stays auditable.
+model Cashflow {
+  id           String             @id @default(cuid())
+  assetId      String             @map("asset_id")
+  type         CashflowType
+  amount       Decimal            @db.Decimal(20, 2) // negative for withdrawals/fees
+  currency     Currency           @default(RUB)
+  dateExpected DateTime           @map("date_expected") @db.Date
+  dateActual   DateTime?          @map("date_actual") @db.Date
+  status       CashflowStatus     @default(planned)
+  recurrence   CashflowRecurrence @default(none)
+  note         String?
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@index([assetId, dateExpected])
+  @@index([status, dateExpected])
+  @@map("cashflows")
+}
+
+/// Broker credentials. Tokens are AES-256-GCM encrypted with
+/// BROKER_ENCRYPTION_KEY (lib/encryption.ts) — never stored in plaintext.
+model BrokerConnection {
+  id                    String           @id @default(cuid())
+  userId                String           @map("user_id")
+  portfolioId           String?          @map("portfolio_id")
+  broker                Broker
+  externalAccountId     String?          @map("external_account_id")
+  encryptedToken        String           @map("encrypted_token") @db.Text
+  encryptedRefreshToken String?          @map("encrypted_refresh_token") @db.Text
+  status                ConnectionStatus @default(active)
+  connectedAt           DateTime         @default(now()) @map("connected_at")
+  expiresAt             DateTime?        @map("expires_at")
+  lastSyncedAt          DateTime?        @map("last_synced_at")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolio Portfolio? @relation(fields: [portfolioId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, broker, externalAccountId])
+  @@index([userId, status])
+  @@map("broker_connections")
+}

@@ -1,1 +1,214 @@
-# invest_portfolio
+# Инвест-трекер — портфель и дивиденды
+
+**Invest Portfolio** — веб-приложение для учёта личного капитала: собирает в одном месте
+все активы (акции, облигации, ETF, крипту, вклады, недвижимость, металлы, выданные займы,
+НПФ, структурные продукты), показывает текущую стоимость портфеля, полученный и
+запланированный доход, и ведёт календарь выплат — дивидендов, купонов, аренды, процентов.
+
+Репозиторий: [xeontwo15-netizen/invest_portfolio](https://github.com/xeontwo15-netizen/invest_portfolio) (private).
+
+> **Это не брокер.** Приложение не выставляет сделки, не хранит деньги, не даёт
+> инвестиционных рекомендаций и не является налоговой отчётностью. Это учёт и аналитика
+> поверх данных, которые пользователь вносит сам или импортирует из отчётов брокеров.
+
+---
+
+## Что делает сайт
+
+| Возможность | Состояние | Где смотреть |
+|---|---|---|
+| Портфели пользователя (несколько на аккаунт, разные валюты) | каркас + API | `app/api/portfolios`, [docs/data-model.md](docs/data-model.md) |
+| Активы 11 типов с гибкими единицами (шт., граммы, м², контракты) | каркас + API | `app/api/assets`, `prisma/schema.prisma` |
+| История оценок (Valuation) → текущая стоимость | каркас + API | [docs/data-model.md](docs/data-model.md) |
+| Доходность на лету: полученный доход, план, нереализованный P&L | реализовано | [lib/portfolio-metrics.ts](lib/portfolio-metrics.ts) |
+| Календарь денежных потоков (дивиденды, купоны, аренда, проценты) | каркас + API | `app/api/cashflows` |
+| Закрытие позиции с сохранением истории | реализовано | `closeAsset` в [lib/portfolio-metrics.ts](lib/portfolio-metrics.ts) |
+| Роли: parent / child / admin, детский режим без реальных денег | реализовано | [docs/access-control.md](docs/access-control.md) |
+| Подключение брокеров (токены в БД, шифрование AES-256-GCM) | модель + шифрование | [lib/encryption.ts](lib/encryption.ts) |
+| Импорт CSV/Excel отчётов через Yandex Object Storage | заготовка | [lib/storage.ts](lib/storage.ts) |
+| UI (экраны, формы, графики) | **не начат**, заглушки | `app/(dashboard)`, `app/(child)` |
+| Транзакции покупок/продаж, себестоимость по FIFO | в бэклоге | [docs/roadmap.md](docs/roadmap.md) |
+
+Полное описание продукта — [docs/product.md](docs/product.md).
+
+---
+
+## Стек
+
+| Слой | Технология | Почему так |
+|---|---|---|
+| Frontend + Backend | Next.js 14 (App Router, TypeScript) | один процесс и один деплой: SSR-страницы + API routes, меньше инфраструктуры для MVP |
+| БД | PostgreSQL (Yandex Cloud Managed) | managed-бэкапы, connection pooler, привычный SQL, `jsonb` для метаданных активов |
+| ORM | Prisma | типобезопасные запросы, миграции, генерация клиента под TS |
+| Auth | NextAuth.js (Auth.js) v4 | готовый OAuth-провайдер (Google) + собственный credential-провайдер на bcrypt |
+| Хостинг | Yandex Cloud Compute VM + Docker | предсказуемый процесс, полный контроль над Node и окружением |
+| Файлы | Yandex Object Storage (S3 API) | отчёты брокеров не должны лежать в контейнере и в git |
+| Платежи | ЮKassa (подписка) | модель `YOOKASSA_*` в окружении, интеграция в бэклоге |
+
+---
+
+## Структура репозитория
+
+```
+invest/
+├── app/
+│   ├── (auth)/            # вход/регистрация: /login
+│   ├── (dashboard)/       # «взрослый» контур: /dashboard/**
+│   ├── (child)/           # детский режим: /child/**
+│   ├── api/               # REST-эндпоинты
+│   ├── layout.tsx         # корневой layout, метаданные
+│   └── page.tsx           # «/» → редирект по роли
+├── components/
+│   ├── ui/                # примитивы (Button, Card, Table) — сюда
+│   └── themes/            # темы и токены оформления
+├── lib/                   # доменная логика и инфраструктура (см. docs/code-map.md)
+├── prisma/                # schema.prisma, seed, migrations
+├── types/                 # augmentation для next-auth
+├── middleware.ts          # защита роутов на edge
+├── Dockerfile             # standalone-сборка для VM
+└── docs/                  # документация проекта
+```
+
+Назначение каждого файла — [docs/code-map.md](docs/code-map.md).
+
+---
+
+## Три правила данных (нарушение = баг)
+
+1. **Цена актива не хранится в `Asset`.** Источник истины — последняя `Valuation`
+   (`date desc, createdAt desc`). В `Asset` нет ни `currentPrice`, ни `currentValue`.
+2. **Доходность не хранится в БД.** Любая доходность/P&L считается на лету в
+   [lib/portfolio-metrics.ts](lib/portfolio-metrics.ts) из `Valuation` + `Cashflow`.
+   Если агрегация станет дорогой — кэшируем-on-read, а не колонкой.
+3. **История не удаляется.** Закрытие актива = `status = closed` + `closedAt`.
+   `Valuation` и `Cashflow` имеют `onDelete: Restrict`: случайно удалить позицию
+   с историей выплат Prisma не даст.
+
+Подробно, с инвариантами и индексами — [docs/data-model.md](docs/data-model.md).
+
+---
+
+## Роли
+
+| Роль | Что видит | Ограничения |
+|---|---|---|
+| `parent` | свои портфели, активы, денежные потоки, детский контур своих детей | не видит /admin |
+| `child` | только детский режим `/child` (учебный портфель, цели) | нет доступа к реальным деньгам, `/dashboard` редиректит в `/child` |
+| `admin` | доступ к данным всех пользователей, `/admin` | сервисная роль, не для повседневной работы |
+
+Матрица доступа и порядок проверок — [docs/access-control.md](docs/access-control.md).
+
+---
+
+## Быстрый старт
+
+```bash
+# 0. Node.js 20+ и PostgreSQL 15+
+node -v
+
+# 1. зависимости
+npm ci
+
+# 2. окружение
+cp .env.example .env.local     # Windows: copy .env.example .env.local
+# заполните DATABASE_URL, DIRECT_DATABASE_URL, NEXTAUTH_SECRET, BROKER_ENCRYPTION_KEY
+
+# 3. схема и демо-данные
+npx prisma generate
+npx prisma migrate dev --name init
+npm run db:seed                # parent@example.com / child@example.com
+
+# 4. запуск
+npm run dev                    # http://localhost:3000
+```
+
+Демо-пользователи после seed: `parent@example.com` и `child@example.com`,
+пароль — `SEED_PASSWORD` (по умолчанию `Password123!`). Пользователь `child`
+привязан к `parent` через `parentId` и попадает в детский режим.
+
+Полезные команды:
+
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | dev-сервер |
+| `npm run build` | `prisma generate` + production-сборка |
+| `npm start` | запуск собранного приложения |
+| `npm run lint` | ESLint (next/core-web-vitals) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run prisma:migrate` | `prisma migrate deploy` (в CI/на сервере) |
+| `npm run db:seed` | демо-данные |
+
+---
+
+## Переменные окружения
+
+Все значения и комментарии — в [.env.example](.env.example). Минимум для запуска:
+
+| Переменная | Зачем |
+|---|---|
+| `DATABASE_URL` | подключение через pooler (порт 6432), `sslmode=require` |
+| `DIRECT_DATABASE_URL` | прямой доступ к primary (5432) — только для миграций |
+| `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | сессии и редиректы NextAuth |
+| `BROKER_ENCRYPTION_KEY` | AES-256-GCM для токенов брокеров (32 байта) |
+| `GOOGLE_CLIENT_ID/SECRET` | опционально, без пары провайдер не включается |
+| `YC_STORAGE_*` | бакет для отчётов брокеров |
+| `YOOKASSA_*` | платежи (в бэклоге) |
+
+`lib/env.ts` валидирует окружение через zod: при старте в runtime приложение упадёт
+с понятной ошибкой, если чего-то нет; на этапе `next build` подставляются заглушки,
+поэтому сборка не требует секретов.
+
+---
+
+## Docker и деплой
+
+```bash
+docker build -t invest-tracker .
+docker run -p 3000:3000 --env-file .env invest-tracker
+```
+
+- сборка — `output: 'standalone'`, рантайм-образ ~200 МБ без dev-зависимостей;
+- healthcheck бьёт в `/api/health` (проверяет и БД);
+- миграции не накатываются в рантайме: отдельный job `npx prisma migrate deploy`;
+- пошаговая инструкция для Yandex Cloud (VM, Managed PostgreSQL, Object Storage,
+  секреты, бэкапы, мониторинг) — [docs/deployment.md](docs/deployment.md).
+
+---
+
+## Документация
+
+| Документ | О чём |
+|---|---|
+| [docs/product.md](docs/product.md) | зачем продукт, для кого, сценарии, границы MVP |
+| [docs/architecture.md](docs/architecture.md) | слои, поток запроса, почему такие решения |
+| [docs/data-model.md](docs/data-model.md) | сущности, инварианты, индексы, миграции |
+| [docs/api.md](docs/api.md) | REST-эндпоинты, форматы, коды ошибок, примеры |
+| [docs/access-control.md](docs/access-control.md) | роли, детский режим, порядок проверок |
+| [docs/deployment.md](docs/deployment.md) | Yandex Cloud, Docker, секреты, эксплуатация |
+| [docs/code-map.md](docs/code-map.md) | карта кода: файл → ответственность |
+| [docs/roadmap.md](docs/roadmap.md) | этапы, бэклог, принятые и отложенные решения |
+| [docs/glossary.md](docs/glossary.md) | термины домена |
+
+---
+
+## Как мы пишем код (договорённости)
+
+- **Каждый нетривиальный модуль начинается с комментария-контракта**: что делает файл,
+  какие инварианты держит, чего он *не* делает. Пример — [lib/portfolio-metrics.ts](lib/portfolio-metrics.ts).
+- **Комментарии объясняют «почему», а не «что».** Строка `// orderBy date desc` бесполезна;
+  полезно — «берём последнюю оценку, потому что цена в Asset не хранится (правило 1)».
+- **TODO помечается причиной и направлением**: `// TODO(FX): конвертация по курсу ЦБ на дату`.
+- **Бизнес-логика живёт в `lib/`, а не в route handlers.** Роут — это HTTP-обвязка:
+  аутентификация → валидация → проверка доступа → вызов доменной функции → JSON.
+- **Валидация — только через zod-схемы** из [lib/validation.ts](lib/validation.ts);
+  в роутах не должно быть ручных `Number(...)`-проверок.
+- **Названия таблиц и колонок — snake_case** (`@@map`/`@map`), код — camelCase.
+- Ошибки API — единый конверт `{ error: { code, message, details? } }`, успех — `{ data }`.
+
+---
+
+## Статус проекта
+
+Каркас: схема данных, доступ, API, метрики, Docker, документация. UI не начат —
+страницы `app/(dashboard)/**` и `app/(child)/**` пока заглушки с решениями по
+авторизации. Ближайшие шаги — [docs/roadmap.md](docs/roadmap.md).

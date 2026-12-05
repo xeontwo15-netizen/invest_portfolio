@@ -1,0 +1,133 @@
+# Модель данных
+
+Схема: [prisma/schema.prisma](../prisma/schema.prisma). Правила, которые схема защищает,
+важнее самих таблиц, поэтому начинаем с них.
+
+## Инварианты
+
+1. **Цена не хранится в `Asset`.** Текущая стоимость позиции = последняя `Valuation`
+   (`date desc, createdAt desc`). В `Asset` нет `currentPrice`/`currentValue`/`yield`.
+   Проверка: `latestValuationsByAsset` в [lib/portfolio-metrics.ts](../lib/portfolio-metrics.ts).
+2. **Доходность не хранится.** Считается на лету: `(currentValue + income − costBasis) / costBasis × 100`.
+   Нет колонки — нет расхождения между «сохранённой» и «правильной» доходностью.
+3. **История не удаляется.** Закрытие = `status = closed` + `closedAt`. У `Valuation`
+   и `Cashflow` — `onDelete: Restrict`, поэтому Prisma не даст удалить актив, пока у него
+   есть оценки или выплаты.
+4. **`Cashflow` переживает закрытие актива.** Дивиденды, полученные до продажи, остаются
+   в отчётности; статус позиции на них не влияет.
+5. **Импорт идемпотентен.** `@@unique([assetId, date, source])` на `Valuation` — повторная
+   загрузка того же отчёта обновляет строку, а не дублирует её (`upsert` в
+   `app/api/assets/[id]/valuations/route.ts`).
+6. **Один дефолтный портфель на пользователя** — поддерживается приложением (`isDefault`
+   сбрасывается у остальных в транзакции), а не constraint'ом БД: портфелей может быть
+   много, «дефолтный» — ровно один по договорённости.
+
+## Сущности
+
+### User (auth + роли)
+
+| Поле | Тип | Зачем |
+|---|---|---|
+| `id` | cuid | pk |
+| `email` | unique | логин |
+| `passwordHash` | string? | bcrypt; `null` для OAuth-only аккаунтов |
+| `role` | `parent` \| `child` \| `admin` | контур доступа |
+| `parentId` | string? → User | только для `child`: чей это ребёнок |
+| `name`, `image`, `emailVerified` | | профиль и OAuth |
+
+Связи: `children` — обратная сторона `parentId` (self-relation `UserHierarchy`,
+`onDelete: SetNull`), плюс `portfolios`, `brokerConnections`, `accounts`, `sessions`.
+
+### Portfolio
+
+Владелец + название + базовая валюта + `isDefault`. `@@unique([userId, name])` —
+два портфеля с одинаковым названием у одного пользователя запрещены.
+
+### Asset
+
+| Поле | Комментарий |
+|---|---|
+| `type` | `stock \| bond \| etf \| crypto \| deposit \| realty \| metal \| loan_given \| pension \| structured \| other` |
+| `subtype` | свободная строка: `ofz`, `corporate`, `reit`, `stablecoin`… |
+| `quantity` | `Decimal(28,10)` — дробное количество для крипты, граммы для металла |
+| `unit` | `pcs` \| `g` \| `sqm` \| `contract` — как считать количество |
+| `openedAt` / `closedAt` | даты (`@db.Date`); `closedAt` заполняется только вместе с `status = closed` |
+| `status` | `open` \| `closed` |
+| `metadata` | `jsonb`: `isin`, `couponRate`, `costBasis`, брокерские поля — всё, что не заслуживает колонки |
+
+Индексы: `(portfolioId, status)` — основной экран, `type` — фильтры, `ticker` — поиск.
+
+### Valuation (история оценок)
+
+`date`, `price` (за единицу, опционально), `value` (стоимость всей позиции), `currency`,
+`source` (`manual|broker|api|import`), `commission`, `exchangeCommission`.
+Индексы: `(assetId, date desc)` — «последняя оценка», уникальный `(assetId, date, source)`.
+Не удаляется (`onDelete: Restrict`).
+
+### Cashflow (дивиденды, купоны, аренда…)
+
+| Поле | Комментарий |
+|---|---|
+| `type` | `dividend \| coupon \| rent \| interest \| amortization \| deposit_topup \| withdrawal \| fee \| other` |
+| `amount` | доходные типы положительны, `withdrawal`/`fee` — отрицательны |
+| `currency` | по умолчанию валюта актива |
+| `dateExpected` | дата ожидаемой выплаты (календарь строится по ней) |
+| `dateActual` | дата фактического получения |
+| `status` | `planned \| expected \| received \| partially_received \| missed \| cancelled` |
+| `recurrence` | `none \| monthly \| quarterly \| semiannual \| annual \| irregular` — рецепт повтора, сами строки создаются отдельно |
+
+Индексы: `(assetId, dateExpected)` — история по активу, `(status, dateExpected)` — календарь
+и суммы «получено / запланировано».
+
+### BrokerConnection
+
+`broker` (`tinkoff|finam|bcs|sber|vtb|alfa|other`), `encryptedToken` + `encryptedRefreshToken`
+(AES-256-GCM, формат `v1.<iv>.<tag>.<ciphertext>` в base64url), `status`
+(`active|expired|revoked|error`), `connectedAt`, `expiresAt`, `lastSyncedAt`.
+`@@unique([userId, broker, externalAccountId])` — один внешний счёт = одна запись.
+
+### Auth-таблицы адаптера
+
+`Account`, `Session`, `VerificationToken` — стандартные для `@auth/prisma-adapter`.
+`Session` сейчас не используется (JWT-стратегия), но нужен для Google-провайдера в будущем.
+
+## Как считаются метрики
+
+`getPortfolioSnapshot(portfolioId)` — три параллельных запроса вместо N+1:
+
+1. все активы портфеля;
+2. `findMany` + `distinct: ['assetId']` по `date desc` → последняя оценка на актив;
+3. `findMany` + `distinct: ['assetId']` по `date asc` → первая оценка (себестоимость);
+4. `groupBy(assetId, status)` по доходным типам → суммы «получено» и «запланировано».
+
+Затем на активе: `currentValue = latestValuation.value`,
+`unrealizedPnl = currentValue − costBasis`,
+`totalReturnPct = (currentValue + incomeReceived − costBasis) / costBasis × 100`.
+
+Оговорки, зашитые в TODO в коде:
+
+- **себестоимость** = `metadata.costBasis` (если брокер отдал) либо первая `Valuation`
+  (приближение; настоящая себестоимость появится с сущностью `Transaction`);
+- **валюты не конвертируются**: суммы складываются в «как есть», мультивалютный
+  пересчёт — в roadmap (`CurrencyRate`).
+
+## Миграции
+
+```bash
+npx prisma migrate dev --name <change>     # локально: создаёт SQL + применяет
+npm run prisma:migrate                     # prod/CI: prisma migrate deploy
+npx prisma migrate status                  # что не применено
+```
+
+- Миграции лежат в `prisma/migrations/` и коммитятся вместе со схемой.
+- На Yandex Cloud миграции запускаются отдельным job'ом: образ рантайма не содержит
+  Prisma CLI.
+- `directUrl` в `datasource` обязателен: миграции должны идти на primary (5432),
+  а не через pooler.
+
+## Демо-данные
+
+`prisma/seed.ts` (`npm run db:seed`): пользователи `parent@example.com` / `child@example.com`
+(пароль из `SEED_PASSWORD`), портфель «Основной», активы SBER (stock), ОФЗ (bond),
+вклад (deposit), оценки и денежные потоки. Id активам заданы явно
+(`seed-asset-sber` и т.п.), поэтому seed идемпотентен (upsert).

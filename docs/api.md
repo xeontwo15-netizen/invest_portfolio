@@ -1,0 +1,217 @@
+# API
+
+REST поверх Next.js route handlers. Базовый путь — `/api`. Формат — JSON (`Content-Type: application/json`).
+Аутентификация — cookie-сессия NextAuth (`next-auth.session-token`); отдельного API-токена пока нет.
+
+## Конверт ответа
+
+Успех:
+
+```json
+{ "data": { "...": "..." } }
+```
+
+Ошибка:
+
+```json
+{ "error": { "code": "validation_error", "message": "Некорректные данные", "details": { "fieldErrors": {} } } }
+```
+
+| `code` | HTTP | Когда |
+|---|---|---|
+| `unauthorized` | 401 | нет сессии |
+| `forbidden` | 403 | сессия есть, прав нет (в т.ч. чужой объект — не светим существование) |
+| `validation_error` | 422 | не прошла zod-схема, `details` — `ZodError.flatten()` |
+| `not_found` | 404 | `P2025` — объект удалён между чтением и записью |
+| `conflict` | 409 | `P2002` (нарушен unique) или `P2003` (есть связанные записи) |
+| `internal` | 500 | непредвиденное; тело без деталей, стек — в логах |
+
+Все ошибки собираются в `route()`-обёртке (`lib/api.ts`), в обработчиках `try/catch` не пишем.
+
+## Пагинация
+
+`?page=1&limit=50` — `page` с 1, `limit` по умолчанию 50, максимум 200. Ответ со списком:
+
+```json
+{ "data": { "items": [], "page": 1, "limit": 50, "total": 128 } }
+```
+
+## Эндпоинты
+
+### `GET /api/health`
+
+Без авторизации. Проверяет БД (`SELECT 1`).
+
+```json
+{ "status": "ok", "db": "up", "ts": "2026-12-05T19:00:00.000Z" }
+```
+
+При недоступной БД — `503 {"status":"degraded","db":"down"}`. Используется
+`HEALTHCHECK` в Dockerfile и балансировщиком Yandex Cloud.
+
+### `GET /api/portfolios`
+
+Список портфелей пользователя (`admin` — все), сортировка: дефолтный, затем по дате
+создания; в каждом — `_count.assets`.
+
+```json
+{ "data": { "items": [ { "id": "clx…", "name": "Основной", "baseCurrency": "RUB", "isDefault": true, "_count": { "assets": 12 } } ] } }
+```
+
+### `POST /api/portfolios`
+
+Роли: `parent`, `admin`.
+
+```json
+{ "name": "ИИС", "baseCurrency": "RUB", "isDefault": true }
+```
+
+`isDefault: true` снимает флаг с остальных портфелей пользователя в одной транзакции.
+`201` + созданный портфель.
+
+### `GET /api/assets`
+
+Роли: любой авторизованный.
+
+| Параметр | Значения | По умолчанию |
+|---|---|---|
+| `portfolioId` | id портфеля (проверяется доступ) | все доступные |
+| `status` | `open` \| `closed` | все |
+| `type` | одно из 11 типов | все |
+| `q` | поиск по `name`/`ticker`, без учёта регистра | — |
+| `page`, `limit` | пагинация | 1 / 50 |
+
+Сортировка: `openedAt desc, createdAt desc`.
+
+### `POST /api/assets`
+
+Роли: `parent`, `admin`.
+
+```json
+{
+  "portfolioId": "clx…",
+  "type": "stock",
+  "subtype": "ordinary",
+  "name": "Сбербанк",
+  "ticker": "SBER",
+  "currency": "RUB",
+  "quantity": "100",
+  "unit": "pcs",
+  "openedAt": "2024-03-15",
+  "metadata": { "isin": "RU0009029540" }
+}
+```
+
+`201` + актив. **Цены здесь нет** — первая стоимость приходит отдельным
+`POST /api/assets/{id}/valuations`. `quantity` — строка с числом (Decimal сериализуется
+строкой, чтобы не терять точность).
+
+### `GET /api/assets/{id}`
+
+```json
+{
+  "data": {
+    "asset": { "id": "…", "portfolioId": "…", "status": "open", "type": "stock", "name": "Сбербанк", "currency": "RUB", "quantity": "100" },
+    "metrics": {
+      "assetId": "…", "currency": "RUB", "quantity": "100",
+      "latestValuation": { "date": "2026-12-01", "price": "318.5", "value": "31850", "currency": "RUB" },
+      "currentValue": "31850", "costBasis": "25000",
+      "incomeReceived": "1200", "incomePlanned": "860",
+      "unrealizedPnl": "6850", "totalReturnPct": 32.2
+    }
+  }
+}
+```
+
+### `PATCH /api/assets/{id}`
+
+Роли: `parent`, `admin`. **Только закрытие позиции** (DELETE намеренно отсутствует).
+
+```json
+{ "closedAt": "2026-12-01" }
+```
+
+`closedAt` опционален (по умолчанию — сегодня). Возвращает обновлённый актив.
+`Valuation` и `Cashflow` остаются; удалить актив с историей БД не даст (`P2003` → 409).
+
+### `GET /api/assets/{id}/valuations`
+
+История оценок, `date desc, createdAt desc`, с пагинацией.
+
+### `POST /api/assets/{id}/valuations`
+
+Роли: `parent`, `admin`. `upsert` по `(assetId, date, source)` — повторный импорт того же
+отчёта не создаёт дубликат.
+
+```json
+{
+  "date": "2026-12-01",
+  "price": "318.5",
+  "value": "31850",
+  "source": "broker",
+  "commission": "4.5",
+  "exchangeCommission": "1.2"
+}
+```
+
+`value` обязателен, `price` — опционален. `currency` по умолчанию берётся из актива.
+`201` + запись (созданная или обновлённая).
+
+### `GET /api/cashflows`
+
+Роли: любой авторизованный. Фильтры: `assetId`, `status`, `from`, `to` (по `dateExpected`,
+ISO-дата), `page`, `limit`. Сортировка `dateExpected desc`.
+
+### `POST /api/cashflows`
+
+Роли: `parent`, `admin`.
+
+```json
+{
+  "assetId": "…",
+  "type": "dividend",
+  "amount": "430",
+  "dateExpected": "2026-12-20",
+  "status": "expected",
+  "recurrence": "annual",
+  "note": "дивиденд за 2025"
+}
+```
+
+`201` + запись. Доходные типы (`dividend`, `coupon`, `rent`, `interest`) учитываются
+в метриках; `withdrawal`/`fee` — с отрицательным `amount`.
+
+### Зарезервировано (не реализовано)
+
+`GET/POST /api/brokers`, `POST /api/imports` (загрузка отчёта через presigned URL),
+`POST /api/cashflows/{id}` (обновление статуса выплаты), `DELETE` нигде — по правилу
+«история не удаляется».
+
+## Пример: полный цикл через curl
+
+```bash
+BASE=http://localhost:3000
+
+# 1. логин (NextAuth credentials, получаем cookie)
+curl -s -c jar.txt -X POST $BASE/api/auth/callback/credentials \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  -d 'email=parent@example.com&password=Password123!&csrfToken=...'
+
+# 2. портфель
+curl -s -b jar.txt $BASE/api/portfolios
+
+# 3. актив
+curl -s -b jar.txt -X POST $BASE/api/assets -H 'Content-Type: application/json' \
+  -d '{"portfolioId":"<id>","type":"stock","name":"Сбербанк","ticker":"SBER","quantity":"100","openedAt":"2024-03-15"}'
+
+# 4. оценка → появляется currentValue
+curl -s -b jar.txt -X POST $BASE/api/assets/<assetId>/valuations \
+  -H 'Content-Type: application/json' -d '{"date":"2026-12-01","value":"31850"}'
+
+# 5. дивиденд
+curl -s -b jar.txt -X POST $BASE/api/cashflows -H 'Content-Type: application/json' \
+  -d '{"assetId":"<assetId>","type":"dividend","amount":"430","dateExpected":"2026-12-20"}'
+```
+
+CSRF-токен для входа берётся из `GET /api/auth/csrf`; из браузера это делает `signIn()`
+из `next-auth/react` — curl-пример только для отладки.
