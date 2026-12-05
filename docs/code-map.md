@@ -59,7 +59,8 @@
 | `app/api/brokers/[broker]/operations/route.ts` | `GET` операции за окно `from`/`to` (по умолчанию 90 дней) |
 | `app/api/brokers/reports/preview/route.ts` | `POST` multipart-разбор отчёта (≤10 МБ) с предпросмотром и правкой маппинга; `GET` подсказка о ролях колонок |
 | `app/api/brokers/reports/import/route.ts` | `POST` запись разобранного отчёта в портфель: идемпотентно, без дублей, `revalidateTag('dashboard')` |
-| `app/api/child-accounts/route.ts` | `GET` дети родителя, `POST` создание детского аккаунта (bcrypt), `DELETE` отвязка `parentId`, а не удаление |
+| `app/api/child-accounts/route.ts` | `GET` дети родителя с прогрессом обучения, `POST` создание детского аккаунта (bcrypt) + аудит, `DELETE` отвязка `parentId`, а не удаление |
+| `app/api/child-progress/route.ts` | `GET` прогресс по урокам (свой ребёнок / дети родителя), `POST` запись результата квиза (`upsert`, звёзды не понижаются) |
 
 ## `lib/` — домен и инфраструктура
 
@@ -73,7 +74,11 @@
 | `lib/api.ts` | конверт ответа `{data}` / `{error}`, `route()`-обёртка с маппингом `AuthError`/`ZodError`/`P2002`/`P2025`/`P2003`, пагинация | `jsonOk`, `jsonError`, `route`, `parsePagination` |
 | `lib/validation.ts` | все zod-схемы входа и enum-схемы (источник правды для API) | `createAssetSchema`, `createValuationSchema`, `createCashflowSchema`, `createPortfolioSchema`, `closeAssetSchema` |
 | `lib/portfolio-metrics.ts` | вся аналитика: последняя оценка, первая оценка (себестоимость), суммы дохода, `totalReturnPct`, `closeAsset` | `getPortfolioSnapshot`, `getAssetMetrics`, `closeAsset` |
-| `lib/encryption.ts` | AES-256-GCM для токенов брокеров, формат `v1.<iv>.<tag>.<ct>`, ключ 32 байта base64/hex | `encryptSecret`, `decryptSecret` |
+| `lib/encryption.ts` | AES-256-GCM для токенов брокеров, формат `v1.<iv>.<tag>.<ct>`, ключ 32 байта base64/hex, ротация через `BROKER_ENCRYPTION_KEY_PREVIOUS` | `encryptSecret`, `decryptSecret`, `maskSecret` |
+| `lib/security/redact.ts` | редакция секретов в логах: маскировка токенов/счетов/email, обрезка глубины и длины | `redactValue`, `redactText`, `safeError`, `maskAccountNumber` |
+| `lib/security/rate-limit.ts` | in-memory скользящее окно: правила `brokers`/`imports` 10/мин, edge-совместимо (без Node/Prisma) | `consumeRateLimit`, `peekRateLimit`, `resetRateLimits`, `RATE_LIMIT_RULES` |
+| `lib/security/audit.ts` | журнал `audit_log`: `writeAuditLog` никогда не бросает, IP/user-agent из заголовков | `writeAuditLog`, `auditRequest`, `clientIp` |
+| `lib/security/guards.ts` | `enforceRateLimit` (ключ = userId, аудит `rate_limit_exceeded`, `ApiError 429` с `Retry-After`) | `enforceRateLimit`, `rateLimitScopeForPath` |
 | `lib/storage.ts` | клиент Yandex Object Storage (S3 API), ключи объектов, presigned upload/download | `createUploadUrl`, `createDownloadUrl`, `reportObjectKey` |
 | `lib/constants.ts` | роли и допустимые роли контуров | `AppRole`, `DASHBOARD_ROLES`, `CHILD_MODE_ROLES` |
 | `lib/brokers/types.ts` | контракт интеграций: `BrokerAdapter`, `BrokerResult`, `BrokerAsset`, `BrokerCashflow`, коды ошибок | см. слева |
@@ -99,6 +104,8 @@
 
 | Файл | Ответственность |
 |---|---|
+| `prisma/migrations/20261205120000_init/` | базовая миграция доменной схемы (`migrate diff --from-empty`) |
+| `prisma/migrations/20261205120100_security_audit_and_child_progress/` | `audit_log`, `child_progress`, enum `AuditAction` |
 | `prisma/schema.prisma` | модели и инварианты (см. [data-model.md](data-model.md)); `directUrl` для миграций |
 | `prisma/seed.ts` | идемпотентные демо-данные: parent+child, портфель, SBER/ОФЗ/вклад, оценки, дивиденды |
 | `prisma/migrations/README.md` | как создавать и применять миграции |

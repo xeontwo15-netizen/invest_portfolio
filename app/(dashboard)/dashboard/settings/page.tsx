@@ -49,7 +49,18 @@ export default async function SettingsPage() {
   const rows = canManageChildren
     ? await prisma.user.findMany({
         where: user.role === 'admin' ? { role: 'child' } : { role: 'child', parentId: user.id },
-        select: { id: true, name: true, email: true, createdAt: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          createdAt: true,
+          // Родитель видит прогресс обучения ребёнка: уроки, звёзды, последнюю
+          // активность. Реальные суммы сюда не попадают по определению таблицы.
+          childProgress: {
+            select: { stars: true, completed: true, updatedAt: true },
+            orderBy: { updatedAt: 'desc' },
+          },
+        },
         orderBy: { createdAt: 'asc' },
       })
     : [];
@@ -59,6 +70,11 @@ export default async function SettingsPage() {
     name: row.name,
     email: row.email,
     createdAt: row.createdAt.toISOString(),
+    progress: {
+      lessons: row.childProgress.filter((item) => item.completed).length,
+      stars: row.childProgress.reduce((sum, item) => sum + item.stars, 0),
+      lastActivityAt: row.childProgress[0]?.updatedAt.toISOString() ?? null,
+    },
   }));
 
   return (

@@ -128,6 +128,15 @@ export const createBrokerConnectionSchema = z.object({
   accountId: z.string().trim().max(120).optional(),
   /** Переопределение базового URL (тестовый контур, sandbox). */
   baseUrl: z.string().url('Ожидается URL').max(300).optional(),
+  /**
+   * Явное согласие на передачу ключа. Принимаем только `true`: «не отправили
+   * поле» и «отправили false» одинаково означают отказ. Подтверждение пишется
+   * в audit_log (кто, когда, с какого IP, какой брокер) — без этого подключение
+   * не создаётся.
+   */
+  consent: z.literal(true, {
+    errorMap: () => ({ message: 'Нужно подтвердить согласие на передачу ключа брокера' }),
+  }),
 });
 
 /** Параметры синхронизации: от какого подключения и за какой период. */
@@ -172,3 +181,22 @@ export const createChildAccountSchema = z.object({
 });
 
 export type CreateChildAccountInput = z.infer<typeof createChildAccountSchema>;
+
+/**
+ * Результат прохождения урока ребёнком. `stars` — 0..3, `correct`/`total` —
+ * сколько верно из скольких было. Валидируем и границы: ребёнок может прислать
+ * что угодно из devtools, а прогресс показывается родителю.
+ */
+export const childProgressSchema = z.object({
+  lessonId: z.string().trim().min(1, 'Нужен идентификатор урока').max(60),
+  stars: z.coerce.number().int().min(0).max(3),
+  correct: z.coerce.number().int().min(0).max(50),
+  total: z.coerce.number().int().min(1).max(50),
+});
+
+export type ChildProgressInput = z.infer<typeof childProgressSchema>;
+
+/** Прогресс ребёнка: свой (child) или конкретного ребёнка (parent/admin). */
+export const childProgressQuerySchema = z.object({
+  childId: z.string().trim().min(1).max(40).optional(),
+});

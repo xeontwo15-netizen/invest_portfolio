@@ -105,6 +105,7 @@ export function ImportWizard() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -164,6 +165,11 @@ export function ImportWizard() {
 
   const commit = useCallback(async () => {
     if (!file) return;
+    // Без согласия не пишем: сервер тоже проверит, здесь — чтобы не гонять файл зря.
+    if (!consent) {
+      setError('Подтвердите согласие на обработку отчёта');
+      return;
+    }
     setPhase('committing');
     setError(null);
 
@@ -171,6 +177,7 @@ export function ImportWizard() {
     form.append('file', file);
     if (broker) form.append('broker', broker);
     if (Object.keys(mapping).length > 0) form.append('mapping', JSON.stringify(mapping));
+    form.append('consent', 'true');
 
     try {
       const response = await fetch('/api/brokers/reports/import', { method: 'POST', body: form });
@@ -186,7 +193,7 @@ export function ImportWizard() {
       setError('Сеть недоступна — импорт не выполнен. Данные в трекере не изменились.');
       setPhase('preview');
     }
-  }, [broker, file, mapping]);
+  }, [broker, consent, file, mapping]);
 
   return (
     <div className={styles.wrap}>
@@ -458,8 +465,25 @@ export function ImportWizard() {
                   Активы обновятся по названию, оценки и выплаты добавятся. Повторная загрузка того же файла не создаст
                   дублей.
                 </span>
+                <label className={styles.consent}>
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(event) => setConsent(event.target.checked)}
+                  />
+                  <span>
+                    Согласен на обработку отчёта: файл разбирается на сервере, сумма и даты сохраняются в моём портфеле.
+                    Факт согласия пишется в журнал с датой и IP.
+                  </span>
+                </label>
               </div>
-              <Button variant="primary" onClick={() => void commit()} loading={phase === 'committing'} loadingText="Записываем…">
+              <Button
+                variant="primary"
+                onClick={() => void commit()}
+                loading={phase === 'committing'}
+                loadingText="Записываем…"
+                disabled={!consent}
+              >
                 Импортировать
               </Button>
             </div>

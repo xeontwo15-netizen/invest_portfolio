@@ -2,6 +2,8 @@ import { jsonOk, route } from '@/lib/api';
 import { markConnectionFailure, markConnectionSuccess } from '@/lib/brokers/connections';
 import { adapterContext } from '@/lib/brokers/route-helpers';
 import { requireRole } from '@/lib/rbac';
+import { auditRequest } from '@/lib/security/audit';
+import { enforceRateLimit } from '@/lib/security/guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +18,8 @@ export const dynamic = 'force-dynamic';
  * неверный/просроченный токен: он помечает подключение как `expired`.
  */
 export const POST = route(async (req: Request, context: { params: { broker: string } }) => {
-  await requireRole(['parent', 'admin']);
+  const user = await requireRole(['parent', 'admin']);
+  await enforceRateLimit(req, 'brokers', user);
 
   const url = new URL(req.url);
   const connectionId = url.searchParams.get('connectionId');
@@ -26,6 +29,18 @@ export const POST = route(async (req: Request, context: { params: { broker: stri
 
   const { adapter, connection } = await adapterContext(context.params.broker, connectionId);
   const ok = await adapter.testConnection();
+
+  // Проверка связи — это обращение к API брокера от имени пользователя,
+  // поэтому событие фиксируем (в отличие от чтения портфеля: иначе журнал
+  // превратится в ленту каждого открытия экрана).
+  await auditRequest(req, {
+    userId: user.id,
+    actorRole: user.role,
+    action: 'broker_sync',
+    broker: connection.broker,
+    connectionId: connection.id,
+    metadata: { operation: 'test-connection', ok },
+  });
 
   if (ok) {
     await markConnectionSuccess(connection.id);

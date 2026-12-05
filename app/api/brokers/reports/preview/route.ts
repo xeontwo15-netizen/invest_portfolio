@@ -3,6 +3,7 @@ import { COLUMN_ROLES, MAX_ROW_ERRORS, MAX_REPORT_BYTES, type ColumnMapping } fr
 import { parseReport } from '@/lib/brokers/parsers';
 import { BrokerError, brokerErrorStatus } from '@/lib/brokers/errors';
 import { requireRole } from '@/lib/rbac';
+import { enforceRateLimit } from '@/lib/security/guards';
 import { columnMappingSchema, reportPreviewSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +36,8 @@ function parseJsonField(value: FormDataEntryValue | null): unknown {
 }
 
 export const POST = route(async (req: Request) => {
-  await requireRole(['parent', 'admin']);
+  const user = await requireRole(['parent', 'admin']);
+  await enforceRateLimit(req, 'imports', user);
 
   const contentType = req.headers.get('content-type') ?? '';
   if (!contentType.includes('multipart/form-data')) {

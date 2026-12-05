@@ -24,16 +24,38 @@ export class AuthError extends Error {
   }
 }
 
+/**
+ * Прочитать пользователя из сессии.
+ *
+ * JWT-сессия живёт долго (см. maxAge в lib/auth.ts), а роль и привязка к
+ * родителю могут измениться раньше: админ понизил роль, родитель отвязал
+ * ребёнка. Если верить только токену, такой пользователь сохранял бы доступ
+ * до истечения сессии. Поэтому сессия сверяется с БД, и при расхождении
+ * (пользователь удалён, роль изменилась, ребёнок без родителя) считаем, что
+ * сессии нет — клиент получит 401 и попадёт на логин.
+ */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const session = await getServerSession(authOptions);
   const user = session?.user;
   if (!user?.id) return null;
+
+  const fresh = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { id: true, email: true, name: true, role: true, parentId: true },
+  });
+  if (!fresh) return null;
+
+  const role = fresh.role as AppRole;
+  if (role !== user.role) return null;
+  // Ребёнок без родителя — отвязанный аккаунт: вход и доступ закрыты.
+  if (role === 'child' && !fresh.parentId) return null;
+
   return {
-    id: user.id,
-    email: user.email ?? '',
-    name: user.name ?? null,
-    role: (user.role as AppRole | undefined) ?? 'parent',
-    parentId: user.parentId ?? null,
+    id: fresh.id,
+    email: fresh.email ?? '',
+    name: fresh.name ?? null,
+    role,
+    parentId: fresh.parentId,
   };
 }
 

@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 
 import { AuthError } from '@/lib/rbac';
 import { brokerErrorStatus, isBrokerError } from '@/lib/brokers/errors';
+import { safeError } from '@/lib/security/redact';
 
 /**
  * Единый контракт ошибок API:
@@ -18,8 +19,8 @@ export type ApiErrorBody = {
   };
 };
 
-export function jsonError(status: number, code: string, message: string, details?: unknown): NextResponse<ApiErrorBody> {
-  return NextResponse.json({ error: { code, message, details } }, { status });
+export function jsonError(status: number, code: string, message: string, details?: unknown, headers?: Record<string, string>): NextResponse<ApiErrorBody> {
+  return NextResponse.json({ error: { code, message, details } }, { status, headers });
 }
 
 /**
@@ -28,6 +29,9 @@ export function jsonError(status: number, code: string, message: string, details
  * AuthError отвечает только за 401/403 — этого мало для «подключение не
  * найдено» или «брокер не поддерживает операцию». ApiError закрывает остальное,
  * чтобы роуты не собирали NextResponse руками.
+ *
+ * `headers` нужен для 429: клиенту обязательно нужен Retry-After, иначе он
+ * начнёт долбить эндпоинт в цикле и получит ещё более длинную блокировку.
  */
 export class ApiError extends Error {
   constructor(
@@ -35,6 +39,7 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly details?: unknown,
+    readonly headers?: Record<string, string>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -55,7 +60,7 @@ export function route<Args extends unknown[]>(handler: (...args: Args) => Promis
         return jsonError(error.status, error.status === 401 ? 'unauthorized' : 'forbidden', error.message);
       }
       if (error instanceof ApiError) {
-        return jsonError(error.status, error.code, error.message, error.details);
+        return jsonError(error.status, error.code, error.message, error.details, error.headers);
       }
       if (error instanceof ZodError) {
         return jsonError(422, 'validation_error', 'Некорректные данные', error.flatten());
@@ -68,9 +73,14 @@ export function route<Args extends unknown[]>(handler: (...args: Args) => Promis
           ...(error.details === undefined ? {} : { details: error.details }),
         });
       }
+      // Prisma-ошибки: в `meta` могут быть значения полей (в том числе
+      // зашифрованные токены и суммы), поэтому наружу отдаём только код поля.
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {
-          return jsonError(409, 'conflict', 'Запись с такими уникальными полями уже существует', error.meta);
+          const target = error.meta && typeof error.meta === 'object' ? error.meta.target : undefined;
+          return jsonError(409, 'conflict', 'Запись с такими уникальными полями уже существует', {
+            fields: target,
+          });
         }
         if (error.code === 'P2025') {
           return jsonError(404, 'not_found', 'Объект не найден');
@@ -79,7 +89,8 @@ export function route<Args extends unknown[]>(handler: (...args: Args) => Promis
           return jsonError(409, 'conflict', 'Нарушена ссылочная целостность (есть связанные записи)');
         }
       }
-      console.error('[api] unhandled error', error);
+      // Логируем только тип и сообщение: стек и параметры Prisma в лог не идут.
+      console.error('[api] unhandled error', safeError(error));
       return jsonError(500, 'internal', 'Внутренняя ошибка сервера');
     }
   };

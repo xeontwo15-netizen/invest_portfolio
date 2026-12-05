@@ -174,3 +174,8 @@
     align-items: flex-start;
   }
 }
+
+.childProgress {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+}

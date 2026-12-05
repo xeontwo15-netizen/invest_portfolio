@@ -2,6 +2,8 @@ import { jsonOk, route } from '@/lib/api';
 import { withSnapshotCache, markConnectionBroken } from '@/lib/brokers/cache';
 import type { BrokerAsset } from '@/lib/brokers/types';
 import { adapterContext, brokerResponse, unwrap } from '@/lib/brokers/route-helpers';
+import { requireRole } from '@/lib/rbac';
+import { enforceRateLimit } from '@/lib/security/guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +18,9 @@ export const dynamic = 'force-dynamic';
  * и `cachedAt`. Это и есть «данные на вчера» из требований: экран не пустеет.
  */
 export const GET = route(async (req: Request, context: { params: { broker: string } }) => {
+  const user = await requireRole(['parent', 'admin']);
+  await enforceRateLimit(req, 'brokers', user);
+
   const url = new URL(req.url);
   const connectionId = url.searchParams.get('connectionId');
   if (!connectionId) {

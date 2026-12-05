@@ -24,6 +24,11 @@ const schema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
 
+  /**
+   * Предыдущий ключ шифрования — только на время ротации. Необязателен;
+   * нужен, чтобы читать токены, зашифрованные до смены ключа.
+   */
+  BROKER_ENCRYPTION_KEY_PREVIOUS: z.string().min(32).optional(),
   /** 32 байта: base64 (44 символа) или 64 hex-символа. */
   BROKER_ENCRYPTION_KEY: z
     .string()

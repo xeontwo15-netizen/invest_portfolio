@@ -100,6 +100,27 @@
 каждый вид данных (`KEEP_PER_KIND` в `lib/brokers/cache.ts`); это кеш транспорта,
 а не источник истины — в `Asset`/`Valuation` он попадает только после явного импорта.
 
+### AuditLog (`audit_log`)
+
+`userId` (nullable, `ON DELETE SET NULL` — история переживает удаление пользователя),
+`actorRole` (`UserRole` на момент события), `action` (enum `AuditAction`:
+`broker_token_shared | broker_report_shared | broker_sync | broker_connection_revoked |
+child_account_created | child_account_unlinked | child_progress_recorded |
+rate_limit_exceeded`), `broker`, `connectionId`, `ip`, `userAgent`, `metadata` (jsonb —
+только безопасные поля: маска счёта, формат отчёта, счётчики), `createdAt`.
+
+Индексы `[userId, createdAt desc]` (разбор по пользователю) и
+`[action, createdAt desc]` (разбор по типу события). Токенов, полных номеров счетов и
+паролей здесь нет by design — см. `docs/security.md`.
+
+### ChildProgress (`child_progress`)
+
+`childId` → `User` (`ON DELETE CASCADE`), `lessonId` (строка, например `money-basics`),
+`stars` (0–3), `attempts`, `completed`, `createdAt`/`updatedAt`.
+`@@unique([childId, lessonId])` — одна запись на урок; повторное прохождение увеличивает
+`attempts` и не понижает `stars`. Индекс `[childId, updatedAt desc]` — «последнее занятие»
+в карточке ребёнка у родителя.
+
 ### Auth-таблицы адаптера
 
 `Account`, `Session`, `VerificationToken` — стандартные для `@auth/prisma-adapter`.
@@ -126,6 +147,11 @@
   пересчёт — в roadmap (`CurrencyRate`).
 
 ## Миграции
+
+История начинается двумя миграциями: `20261205120000_init` (доменная схема до
+безопасности, сгенерирована `prisma migrate diff --from-empty`) и
+`20261205120100_security_audit_and_child_progress` (`audit_log`, `child_progress`,
+enum `AuditAction`). Первую можно применять на пустой базе как есть.
 
 ```bash
 npx prisma migrate dev --name <change>     # локально: создаёт SQL + применяет

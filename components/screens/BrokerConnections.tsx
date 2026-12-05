@@ -49,10 +49,22 @@ export function BrokerConnections({ connections, available }: { connections: Con
 
   async function handleSubmit(broker: string, formData: FormData) {
     setBusy(broker);
-    const body: Record<string, string> = { broker };
+    const body: Record<string, unknown> = { broker };
     for (const [key, value] of formData.entries()) {
+      // consent — это чек-бокс: браузер присылает "on", а API ждёт boolean.
+      if (key === 'consent') continue;
       if (typeof value === 'string' && value.trim() !== '') body[key] = value.trim();
     }
+
+    if (formData.get('consent') !== 'on') {
+      setFeedback((current) => ({
+        ...current,
+        [broker]: { kind: 'error', text: 'Подтвердите согласие на передачу ключа — без него подключение не создаётся' },
+      }));
+      setBusy(null);
+      return;
+    }
+    body.consent = true;
 
     try {
       const response = await fetch('/api/brokers', {
@@ -192,6 +204,14 @@ export function BrokerConnections({ connections, available }: { connections: Con
                     <label className={styles.field}>
                       <span>Номер счёта (необязательно)</span>
                       <input name="accountId" type="text" autoComplete="off" className={styles.input} />
+                    </label>
+                    <label className={styles.consent}>
+                      <input name="consent" type="checkbox" required />
+                      <span>
+                        Согласен передать ключ API и данные счёта сервису Invest Tracker. Ключ хранится зашифрованным,
+                        используется только для запросов к брокеру и не передаётся третьим лицам. Факт согласия
+                        сохраняется в журнале с датой и IP.
+                      </span>
                     </label>
                     <div className={styles.formActions}>
                       <Button type="submit" variant="primary" size="sm" loading={isBusy} loadingText="Сохраняем…">

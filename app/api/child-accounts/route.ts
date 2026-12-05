@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { jsonError, jsonOk, route } from '@/lib/api';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/rbac';
+import { auditRequest } from '@/lib/security/audit';
 import { createChildAccountSchema } from '@/lib/validation';
 
 /**
@@ -25,11 +26,36 @@ export const GET = route(async () => {
 
   const children = await prisma.user.findMany({
     where: user.role === 'admin' ? { role: 'child' } : { role: 'child', parentId: user.id },
-    select: { id: true, name: true, email: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+      // Прогресс обучения — то, что родитель имеет право видеть: число уроков,
+      // звёзды и дату последнего занятия. Никаких сумм и активов здесь нет.
+      childProgress: {
+        select: { lessonId: true, stars: true, completed: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+      },
+    },
     orderBy: { createdAt: 'asc' },
   });
 
-  return jsonOk({ items: children });
+  return jsonOk({
+    items: children.map(({ childProgress, ...child }) => ({
+      ...child,
+      progress: {
+        lessons: childProgress.filter((item) => item.completed).length,
+        stars: childProgress.reduce((sum, item) => sum + item.stars, 0),
+        lastActivityAt: childProgress[0]?.updatedAt ?? null,
+        lessonsDetail: childProgress.map(({ lessonId, stars, updatedAt }) => ({
+          lessonId,
+          stars,
+          updatedAt,
+        })),
+      },
+    })),
+  });
 });
 
 export const POST = route(async (req: Request) => {
@@ -53,6 +79,15 @@ export const POST = route(async (req: Request) => {
     select: { id: true, name: true, email: true, createdAt: true },
   });
 
+  // Создание детского аккаунта — юридически значимое действие: родитель
+  // подтверждает, что даёт ребёнку доступ к сервису со своего согласия.
+  await auditRequest(req, {
+    userId: user.id,
+    actorRole: user.role,
+    action: 'child_account_created',
+    metadata: { childId: child.id, childEmail: child.email },
+  });
+
   revalidatePath('/dashboard/settings');
   return jsonOk({ item: child }, { status: 201 });
 });
@@ -71,6 +106,13 @@ export const DELETE = route(async (req: Request) => {
   // Отвязываем, а не удаляем: у ребёнка может быть своя история, и удаление
   // пользователя каскадом снесло бы её. Родитель просто теряет доступ.
   await prisma.user.update({ where: { id: child.id }, data: { parentId: null } });
+
+  await auditRequest(req, {
+    userId: user.id,
+    actorRole: user.role,
+    action: 'child_account_unlinked',
+    metadata: { childId: child.id },
+  });
   revalidatePath('/dashboard/settings');
   return jsonOk({ unlinked: child.id });
 });

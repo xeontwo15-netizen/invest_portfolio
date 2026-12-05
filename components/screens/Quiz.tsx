@@ -18,16 +18,50 @@ import styles from './Quiz.module.css';
  * а не экзамен. Ценность в объяснении, а не в секретности.
  */
 
-export function Quiz({ questions }: { questions: QuizQuestion[] }) {
+export type QuizProps = {
+  questions: QuizQuestion[];
+  /**
+   * Куда записать результат урока. Серверный роут /api/child-progress знает,
+   * кому принадлежит прогресс (см. assertChildAccess), поэтому передаём только
+   * URL, а не id ребёнка — id на клиенте был бы лишней подсказкой.
+   */
+  recordUrl?: string;
+  /** Идентификатор урока для записи прогресса. */
+  lessonId?: string;
+};
+
+export function Quiz({ questions, recordUrl, lessonId }: QuizProps) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [saved, setSaved] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
   const isCorrect = selected !== null && question ? selected === question.correctIndex : false;
+
+  async function saveProgress(finalScore: number) {
+    if (!recordUrl || !lessonId) return;
+    setSaved('saving');
+    try {
+      const response = await fetch(recordUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lessonId,
+          stars: finalScore,
+          correct: finalScore,
+          total: questions.length,
+        }),
+      });
+      setSaved(response.ok ? 'saved' : 'failed');
+    } catch {
+      // Прогресс — не критичная вещь: ребёнок прошёл квиз, даже если сеть упала.
+      setSaved('failed');
+    }
+  }
 
   function check() {
     if (selected === null) return;
@@ -37,7 +71,9 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
 
   function next() {
     if (isLast) {
+      // score уже включает последний ответ: check() вызван раньше.
       setFinished(true);
+      void saveProgress(score);
       return;
     }
     setIndex((value) => value + 1);
@@ -51,6 +87,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
     setChecked(false);
     setScore(0);
     setFinished(false);
+    setSaved('idle');
   }
 
   if (!question) return null;
@@ -65,6 +102,15 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
         <p className={styles.finishedText}>
           {score} из {questions.length} правильных ответов. Каждый ответ — это одна монетка в копилку понимания.
         </p>
+        {saved !== 'idle' ? (
+          <p className={styles.savedNote} role="status">
+            {saved === 'saved'
+              ? 'Результат записан — родитель увидит его в настройках.'
+              : saved === 'saving'
+                ? 'Записываю результат…'
+                : 'Не удалось записать результат, но квиз пройден — попробуйте позже.'}
+          </p>
+        ) : null}
         <Button variant="primary" onClick={restart}>
           Пройти ещё раз
         </Button>

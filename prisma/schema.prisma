@@ -135,6 +135,8 @@ model User {
   sessions          Session[]
   portfolios        Portfolio[]
   brokerConnections BrokerConnection[]
+  auditLogs         AuditLog[]
+  childProgress     ChildProgress[]
 
   @@index([parentId])
   @@index([role])
@@ -323,4 +325,63 @@ model BrokerSnapshot {
 
   @@index([connectionId, kind, fetchedAt(sort: Desc)])
   @@map("broker_snapshots")
+}
+
+// ----------------------------- security ------------------------------------
+//
+// AuditLog — журнал чувствительных действий: кто, что, когда, с какого IP.
+// Токены, содержимое отчётов и полные номера счетов сюда НЕ пишутся: только
+// факт согласия и обезличенные метаданные (маска счёта, размер файла).
+//
+// Записи не редактируются и не удаляются приложением: журнал должен пережить
+// удаление пользователя (userId -> NULL), иначе теряется след. Ротация —
+// отдельная задача эксплуатации (партиционирование по месяцу).
+
+enum AuditAction {
+  broker_token_shared // пользователь подтвердил согласие, токен записан
+  broker_report_shared // пользователь загрузил отчёт брокера (согласие)
+  broker_sync // запрос данных у API брокера
+  broker_connection_revoked
+  child_account_created
+  child_account_unlinked
+  child_progress_recorded
+  rate_limit_exceeded
+}
+
+model AuditLog {
+  id           String      @id @default(cuid())
+  userId       String?     @map("user_id")
+  actorRole    UserRole    @map("actor_role")
+  action       AuditAction
+  broker       Broker?
+  connectionId String?     @map("connection_id")
+  ip           String?
+  userAgent    String?     @map("user_agent")
+  metadata     Json?       @db.JsonB
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@map("audit_log")
+}
+
+/// Прогресс обучения ребёнка. Родитель видит, что пройдено и сколько звёзд;
+/// ребёнок видит свой прогресс. Реальных денег здесь нет и быть не может.
+model ChildProgress {
+  id        String   @id @default(cuid())
+  childId   String   @map("child_id")
+  lessonId  String   @map("lesson_id")
+  stars     Int      @default(0)
+  attempts  Int      @default(0)
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  child User @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, lessonId])
+  @@index([childId, updatedAt(sort: Desc)])
+  @@map("child_progress")
 }

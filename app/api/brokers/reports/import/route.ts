@@ -8,7 +8,11 @@ import { parseReport } from '@/lib/brokers/parsers';
 import { MAX_ROW_ERRORS, MAX_REPORT_BYTES, type ColumnMapping } from '@/lib/brokers/parsers/types';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/rbac';
+import { auditRequest } from '@/lib/security/audit';
+import { enforceRateLimit } from '@/lib/security/guards';
+import { safeError } from '@/lib/security/redact';
 import { assetTypeSchema, cashflowTypeSchema, currencySchema, reportPreviewSchema } from '@/lib/validation';
+import type { Broker } from '@prisma/client';
 
 /**
  * POST /api/brokers/reports/import — записать разобранный отчёт в портфель.
@@ -41,6 +45,7 @@ type RowIssue = { row: number; message: string };
 
 export const POST = route(async (req: Request) => {
   const user = await requireRole(['parent', 'admin']);
+  await enforceRateLimit(req, 'imports', user);
 
   const contentType = req.headers.get('content-type') ?? '';
   if (!contentType.includes('multipart/form-data')) {
@@ -53,6 +58,18 @@ export const POST = route(async (req: Request) => {
   if (file.size === 0) return jsonError(422, 'validation_error', 'Файл пустой');
   if (file.size > MAX_REPORT_BYTES) {
     return jsonError(413, 'payload_too_large', `Файл больше 10 МБ — разбейте отчёт по периодам`);
+  }
+
+  // Согласие на обработку отчёта: браузер присылает строку 'true'.
+  // Отдельная проверка (а не zod) — потому что поле живёт в multipart рядом с
+  // файлом, и нам важно отказать ДО разбора и ДО записи в БД.
+  if (form.get('consent') !== 'true') {
+    return jsonError(
+      422,
+      'validation_error',
+      'Подтвердите согласие на обработку отчёта брокера: без него данные не сохраняются',
+      { field: 'consent' },
+    );
   }
 
   const options = reportPreviewSchema.parse({
@@ -223,9 +240,25 @@ export const POST = route(async (req: Request) => {
       500,
       'import_failed',
       'Импорт прервался на середине. Часть данных уже записана — повторите загрузку, дублей не будет.',
-      error instanceof Error ? error.message : String(error),
+      // Наружу — только тип ошибки без сообщения Prisma: в нём бывают значения полей.
+      { stage: 'persist', kind: safeError(error).name },
     );
   }
+
+  // Согласие получено и данные записаны — фиксируем в журнале. В метаданные
+  // идёт только имя брокера и размер/имя файла: содержимое отчёта в лог не уходит.
+  await auditRequest(req, {
+    userId: user.id,
+    actorRole: user.role,
+    action: 'broker_report_shared',
+    broker: parsed.broker as Broker,
+    metadata: {
+      format: parsed.format,
+      bytes: file.size,
+      rows: { assets: createdAssets + updatedAssets, cashflows: createdCashflows },
+      source: 'report-import',
+    },
+  });
 
   // Сбрасываем кеш агрегатов, иначе главный экран покажет старые цифры.
   revalidateTag('dashboard');

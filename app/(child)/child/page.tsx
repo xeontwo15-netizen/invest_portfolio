@@ -131,7 +131,7 @@ export default async function ChildPage() {
       <Card variant="elevated">
         <CardHeader title="Мини-квиз" subtitle="Три вопроса — и ты знаешь больше, чем вчера" />
         <CardBody>
-          <Quiz questions={quiz} />
+          <Quiz questions={quiz} recordUrl="/api/child-progress" lessonId="money-basics" />
         </CardBody>
       </Card>
 

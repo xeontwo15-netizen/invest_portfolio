@@ -7,7 +7,21 @@ import { AuthError, type SessionUser } from '@/lib/rbac';
  * что объект принадлежит текущему пользователю (IDOR).
  */
 
+/**
+ * Ребёнок не должен видеть реальные деньги родителя — ни в интерфейсе, ни
+ * через API. Middleware отправляет его из /dashboard, а эта проверка закрывает
+ * обход: прямой fetch к /api/assets с cookie ребёнка. Портфелей у ребёнка нет,
+ * поэтому фильтр по userId и так вернул бы пусто; здесь мы отказываем явно,
+ * чтобы ошибка была 403 «детский режим», а не пустой список.
+ */
+function assertNotChild(user: SessionUser): void {
+  if (user.role === 'child') {
+    throw new AuthError(403, 'Детский режим не имеет доступа к реальным данным портфеля');
+  }
+}
+
 export async function assertPortfolioAccess(user: SessionUser, portfolioId: string) {
+  assertNotChild(user);
   const portfolio = await prisma.portfolio.findFirst({
     where: {
       id: portfolioId,
@@ -20,6 +34,7 @@ export async function assertPortfolioAccess(user: SessionUser, portfolioId: stri
 }
 
 export async function assertAssetAccess(user: SessionUser, assetId: string) {
+  assertNotChild(user);
   const asset = await prisma.asset.findFirst({
     where: {
       id: assetId,
@@ -40,6 +55,7 @@ export async function assertAssetAccess(user: SessionUser, assetId: string) {
 }
 
 export async function assertCashflowAccess(user: SessionUser, cashflowId: string) {
+  assertNotChild(user);
   const cashflow = await prisma.cashflow.findFirst({
     where: {
       id: cashflowId,

@@ -19,7 +19,17 @@ import styles from './SettingsPanel.module.css';
  * обновляется через router.refresh().
  */
 
-export type ChildAccount = { id: string; name: string | null; email: string; createdAt: string };
+export type ChildAccount = {
+  id: string;
+  name: string | null;
+  email: string;
+  createdAt: string;
+  progress?: {
+    lessons: number;
+    stars: number;
+    lastActivityAt: string | null;
+  };
+};
 
 type Feedback = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -129,6 +139,11 @@ export function SettingsPanel({
                     <strong>{child.name ?? 'Без имени'}</strong>
                     <span className={styles.childEmail}>{child.email}</span>
                     <span className={styles.childMeta}>добавлен {formatDate(child.createdAt)}</span>
+                    <span className={styles.childProgress}>
+                      {child.progress && child.progress.lessons > 0
+                        ? `уроков: ${child.progress.lessons} · звёзд: ${child.progress.stars} · последнее занятие ${formatDate(child.progress.lastActivityAt ?? child.createdAt)}`
+                        : 'ещё не проходил уроки'}
+                    </span>
                   </div>
                   {canManageChildren ? (
                     <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleUnlink(child.id)}>

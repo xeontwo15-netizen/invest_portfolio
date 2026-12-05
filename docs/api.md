@@ -209,8 +209,13 @@ ISO-дата), `page`, `limit`. Сортировка `dateExpected desc`.
 #### `POST /api/brokers`
 
 ```json
-{ "broker": "tinkoff", "token": "t.…", "refreshToken": "…", "accountId": "2000123456", "label": "Основной" }
+{ "broker": "tinkoff", "token": "t.…", "refreshToken": "…", "accountId": "2000123456", "label": "Основной", "consent": true }
 ```
+
+`consent: true` обязателен: сервер не принимает подключение без явного согласия
+передавать токен брокеру (`422 validation_error`, `details[0].path = ["consent"]`).
+Факт согласия пишется в `audit_log` (`action = broker_token_shared`, IP и
+user-agent берутся из запроса).
 
 `201` + подключение без секретов. Повторный POST для того же `(брокер, счёт)` —
 пере-авторизация существующей записи, а не дубль.
@@ -305,7 +310,59 @@ upsert по уникальному `(assetId, date, source='import')`, выпл�
 #### `DELETE /api/child-accounts?id=…`
 
 Отвязывает ребёнка (`parentId = null`), а не удаляет: история ребёнка остаётся,
-родитель теряет доступ к детскому режиму этого аккаунта.
+родитель теряет доступ к детскому режиму этого аккаунта. Отвязанный ребёнок не
+может войти (проверка в `authorize` и ревалидация сессии в `lib/rbac.ts`).
+
+#### `GET /api/child-accounts` — прогресс обучения
+
+Каждый ребёнок в списке приходит с агрегатом прогресса:
+
+```json
+{ "data": { "items": [ { "id": "…", "name": "Аня", "email": "anya@example.com",
+  "progress": { "lessons": 1, "stars": 2, "lastActivityAt": "2026-12-05T19:00:00.000Z" } } ] } }
+```
+
+### Прогресс ребёнка
+
+Доступно ребёнку (только свой контур) и родителю (только его дети) — правило
+`assertChildAccess` из `lib/rbac.ts`.
+
+#### `GET /api/child-progress?childId=…`
+
+`childId` необязателен: ребёнок и так видит только себя, родитель без параметра
+получает первого ребёнка.
+
+```json
+{ "data": { "childId": "…",
+  "lessons": [ { "lessonId": "money-basics", "stars": 2, "attempts": 1, "completed": true,
+                 "updatedAt": "2026-12-05T19:00:00.000Z" } ],
+  "totals": { "lessons": 1, "stars": 2 } } }
+```
+
+#### `POST /api/child-progress`
+
+```json
+{ "lessonId": "money-basics", "stars": 2, "correct": 2, "total": 3 }
+```
+
+`200` + обновлённая запись. Запись одна на урок: `attempts` растёт, `stars` не
+понижается (`Math.max`). `correct > total` → `422`. Событие
+`child_progress_recorded` попадает в `audit_log`.
+
+### Ограничение частоты запросов
+
+На группы `/api/brokers/*` и `/api/import/*` действует лимит **10 запросов в
+минуту на пользователя** (плюс грубый лимит по IP в Edge-middleware). Ответ при
+превышении:
+
+```json
+{ "error": { "code": "rate_limit",
+             "message": "Слишком много запросов. Разрешено 10 в минуту, повторите через 37 с.",
+             "details": { "scope": "brokers", "limit": 10, "retryAfterSec": 37 } } }
+```
+
+Заголовки: `Retry-After: 37`, `X-RateLimit-Limit`, `X-RateLimit-Remaining: 0`,
+`X-RateLimit-Reset`. Подробности и чек-лист — `docs/security.md`.
 
 ### Зарезервировано (не реализовано)
 

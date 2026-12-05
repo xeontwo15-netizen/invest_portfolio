@@ -2,6 +2,8 @@ import { jsonOk, route } from '@/lib/api';
 import { markConnectionBroken, withSnapshotCache } from '@/lib/brokers/cache';
 import type { BrokerCashflow } from '@/lib/brokers/types';
 import { adapterContext, brokerResponse, unwrap } from '@/lib/brokers/route-helpers';
+import { requireRole } from '@/lib/rbac';
+import { enforceRateLimit } from '@/lib/security/guards';
 import { ZodError } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +31,9 @@ function parseDateParam(value: string | null, fallback: Date): Date {
 }
 
 export const GET = route(async (req: Request, context: { params: { broker: string } }) => {
+  const user = await requireRole(['parent', 'admin']);
+  await enforceRateLimit(req, 'brokers', user);
+
   const url = new URL(req.url);
   const connectionId = url.searchParams.get('connectionId');
   if (!connectionId) {
