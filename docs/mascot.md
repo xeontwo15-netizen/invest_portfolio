@@ -27,21 +27,22 @@ Flat 2D, без градиентных «объёмов» и без фоторе
 | Элемент | Значение |
 | --- | --- |
 | Формат | `viewBox="0 0 200 220"`, рост персонажа ~196 px, опора на `y=196` |
-| Контур | `#2E2A3A`, толщина 3.2 (тонкие детали — 2.4–2.8) |
-| Кожа | `#FBD8C4` (тень шеи `#F3C3AC`) |
-| Волосы | `#6B4A3A`, каре с двумя пучками `⌀22` по бокам |
-| Глаза | Большие: белок `#FFFFFF`, радужка `#4A6FA5`, блик 1.9 px |
-| Блейзер | `#3B4A66` (лацканы `#31405A`), рубашка `#FFFFFF`, галстук `#3DDC97` |
-| Юбка | `#C3D4EA` (плиссе, трапеция 74→66) |
-| Обувь | `#2B2B33` |
-| Реквизит | монета `#FFC857` (кольцо `#E0A63C`, «₽» `#8A5A12`), карточка с графиком `#3DDC97` |
-| Румянец | `#F6A9B8`, opacity 0.55 |
-| Звёзды-акценты | `#FFC857`, контур `#2E2A3A` |
+| Контур | `#2A2440`, толщина 3.2 (тонкие детали — 2.4–2.8) |
+| Кожа | `#FBDCC6` (тень шеи `#F3C6AC`) |
+| Волосы | `#6B4A3A` (`#563A2D` — чёлка), каре с двумя пучками `⌀30` по бокам |
+| Глаза | Большие chibi: белок `#FFFFFF`, радужка `#3B3560`, блик 2.1 px |
+| Блейзер | `#2F3A5F` (лацканы `#26304F`), футболка `#FFFFFF`, галстук `#CFEFD9` с контуром `#3FA36A` |
+| Юбка | `#D9CDF4` (лавандовая), в позе «сидит» не рисуется — её место занимает колени |
+| Обувь | `#2A2440` |
+| Реквизит | монета `#F4C45B` (кольцо `#D9A63C`, «₽» `#D9A63C`), карточка с графиком: белая, линия `#3FA36A`, столбики `#D9CDF4/#FFD1E3/#F6E3CF` |
+| Румянец | `#FFD1E3`, ellipse 6.5×4.5, повёрнут на ±12° |
+| Пастельные акценты | золото `#F4C45B`, лаванда `#D9CDF4`, мята `#CFEFD9`, беж `#F6E3CF`, розовый `#FFD1E3` |
 | Фон | прозрачный (на белом контрольном листе; в тёмной теме работает на своей подложке) |
 
 Градиентов нет ни в одной позе: объём дают только контур и один тон заливки.
 Пропорции: голова ⌀80 при теле шириной ~66 — «детская» пропорция ≈1:2.5,
-большие глаза, кисти без пальцев.
+большие глаза, кисти без пальцев. Руки рисуются двумя штрихами (тёмный контур
+13 px + кожа 8.5 px), иначе кожа сливается с белой футболкой и рука исчезает.
 
 ## 3. Пять поз
 
@@ -155,3 +156,66 @@ extra fingers, distorted face, different outfits between poses
   поддерживающий, ошибка всегда объяснена и обратима.
 - Не добавлять ей «взрослую» одежду (деловой костюм взрослого кроя, каблуки):
   блейзер — школьная форма, а не офисный дресс-код.
+
+## 8. Промт заказчика (эталон для внешних генераторов)
+
+Дословный промт, по которому собран текущий набор (детская образовательная
+финансовая программа, flat 2D vector):
+
+> Cute little girl investor mascot for a children's educational finance app.
+> Flat 2D vector illustration, big friendly eyes, chibi proportions, wearing a
+> tiny navy blazer over white t-shirt, holding a small gold coin or mini line
+> chart. Soft pastel palette (pink, lavender, warm beige, mint). Clean bold
+> outlines, no gradients, no 3D, no photorealism. White background, isolated
+> character.
+>
+> Five poses: greeting (waving, warm smile); explaining (pointing at floating
+> chart); celebrating (arms up, confetti, eyes closed in joy); confused (tilted
+> head, question mark above); waiting (sitting cross-legged, hourglass).
+>
+> Style: Duolingo mascot + Notion illustrations + Pixar character design, but
+> strictly 2D flat vector. Consistent face/outfit/proportions across all 5.
+> High resolution, usable at 200×200 and 500×500.
+
+### Как это отражено в коде
+
+| Требование | Реализация в `.scripts/mascot-gen.mjs` |
+| --- | --- |
+| chibi-пропорции | голова `r=42` при торсе шириной 66 — ≈1:2.5 |
+| navy blazer + white t-shirt | `C.blazer #2F3A5F`, `C.tee #FFFFFF`, лацканы линией |
+| pastel palette | pink `#FFD1E3`, lavender `#D9CDF4`, beige `#F6E3CF`, mint `#CFEFD9` |
+| clean bold outlines | единая константа `S = 3.2` |
+| без градиентов и 3D | только плоские заливки, ни одного `<linearGradient>` |
+| greeting | открытая кисть поднята выше плеча, улыбка, искры |
+| explaining | палец указывает на парящую карточку-график |
+| celebrating | обе руки вверх, глаза закрыты дугами, конфетти, золотые искры |
+| confused | голова повёрнута на −9°, прищур, волнистый рот, облачко «?» |
+| waiting | сидит по-турецки (овал коленей вместо юбки), рядом песочные часы |
+| 200×200 и 500×500 | PNG-экспорт из того же SVG, см. ниже |
+
+### Экспорт PNG
+
+SVG — источник правды (масштабируется без потерь). Растровые версии для
+дизайнеров и внешних систем лежат в `public/mascot/png/`:
+
+```
+public/mascot/png/mia-<поза>-200.png   200×200, квадрат, прозрачных полей нет
+public/mascot/png/mia-<поза>-500.png   500×500, для ретины и презентаций
+```
+
+Сборка: HTML-витрина `.preview/mascot-200.html`/`mascot-500.html` рендерится
+headless-браузером в полосу, затем режется на пять квадратов. Скрипт-рецепт
+описан в commit-сообщении; при правке генератора PNG надо пересобрать вручную
+(в CI это не автоматизировано — осознанно, артефакт нужен редко).
+
+### Если нужен растровый генератор (Midjourney, DALL·E, Stable Diffusion)
+
+Промт выше + негативный:
+
+> negative: 3D render, photorealistic, gradient shading, drop shadow, extra
+> fingers, text, watermark, background pattern, anime, horror, oversaturated
+> colors, inconsistent outfit between poses
+
+И три правила приёмки: (1) лицо и причёска одинаковы во всех пяти кадрах;
+(2) палитра не выходит за пять пастельных тонов; (3) контур одной толщины —
+если модель «плывёт», кадр переделывается, а не подкрашивается.

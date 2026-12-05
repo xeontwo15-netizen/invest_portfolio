@@ -1,255 +1,278 @@
 /**
- * Генератор маскота Мии: одна модель персонажа, пять поз.
- * Правила: flat 2D, без градиентов и теней, чистые контуры, пастель,
- * одинаковые пропорции и палитра во всех позах.
+ * Генератор маскота «Мия» — flat 2D vector, детский образовательный финтех.
  *
- *   node .scripts/mascot-gen.mjs           → пишет public/mascot/*.svg
+ * Почему код, а не картинки из редактора: пять поз должны быть ОДНИМ персонажем.
+ * Когда каждая поза нарисована отдельно, лицо и одежда расходятся; здесь
+ * пропорции, палитра и контур заданы константами, поза — это только руки,
+ * глаза, рот и аксессуары.
+ *
+ * Канон (см. docs/mascot.md):
+ *   viewBox 200×220, контур 3.2, палитра navy + пастель, без градиентов и 3D.
+ *
+ * Запуск: node .scripts/mascot-gen.mjs  → public/mascot/mia-*.svg
+ * PNG 200×220 и 500×550 — см. .scripts/mascot-png.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-const OUT = path.resolve('public/mascot');
+const OUT = path.join(process.cwd(), 'public', 'mascot');
 
 const C = {
-  ink: '#2E2A3A',
-  skin: '#FBD8C4',
-  skinShade: '#F3C3AC',
+  ink: '#2A2440',
+  skin: '#FBDCC6',
+  skinShade: '#F3C6AC',
   hair: '#6B4A3A',
-  hairDark: '#573B2E',
-  blazer: '#3B4A66',
-  blazerDark: '#31405A',
-  shirt: '#FFFFFF',
-  skirt: '#C3D4EA',
-  tie: '#3DDC97',
-  shoe: '#2B2B33',
-  blush: '#F6A9B8',
-  coin: '#FFC857',
-  coinDark: '#E0A63C',
-  paper: '#FFFFFF',
-  paperLine: '#D3DFF0',
-  chart: '#3DDC97',
-  star: '#FFC857',
-  talk: '#FFFFFF',
-  iris: '#4A6FA5',
+  hairDark: '#563A2D',
+  blazer: '#2F3A5F',
+  blazerDark: '#26304F',
+  tee: '#FFFFFF',
+  skirt: '#D9CDF4',
+  leg: '#FBDCC6',
+  shoe: '#2A2440',
+  gold: '#F4C45B',
+  goldDark: '#D9A63C',
+  pink: '#FFD1E3',
+  pinkInk: '#E0709B',
+  mint: '#CFEFD9',
+  mintInk: '#3FA36A',
+  lavender: '#D9CDF4',
+  beige: '#F6E3CF',
+  white: '#FFFFFF',
 };
 
 const S = 3.2; // толщина контура
 
-/** Деталь с контуром: заливка + обводка. */
-const fill = (d, color, opts = {}) =>
-  `<path d="${d}" fill="${color}" stroke="${C.ink}" stroke-width="${opts.w ?? S}" stroke-linejoin="round" stroke-linecap="round"${opts.extra ?? ''}/>`;
+const wrap = (inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220" fill="none" role="img">` +
+  inner +
+  `</svg>`;
 
-const line = (d, w = S) =>
-  `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const line = (d, stroke = C.ink, width = S) =>
+  `<path d="${d}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-const circle = (cx, cy, r, color, w = S) =>
-  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="${C.ink}" stroke-width="${w}"/>`;
+const fillLine = (d, fill, stroke = C.ink, width = S) =>
+  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
 
-/* ── лицо ─────────────────────────────────────────────────────────────── */
+const circle = (x, y, r, fill, stroke = C.ink, width = S) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${width}"` : ''}/>`;
 
-function eyes(kind) {
+const ellipse = (x, y, rx, ry, fill, stroke = C.ink, width = S, rotate = 0) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${width}"` : ''}${rotate ? ` transform="rotate(${rotate} ${x} ${y})"` : ''}/>`;
+
+/* ── части персонажа ─────────────────────────────────────────────────── */
+
+/** Глаза: open — с бликом, closed — дуги радости, half — прищур. */
+function eyes(kind, tilt = 0) {
+  const l = 86;
+  const r = 114;
+  const y = 78;
   if (kind === 'closed') {
-    // довольные дуги
-    return `
-      ${line('M78 80 Q86 73 94 80', 3.4)}
-      ${line('M106 80 Q114 73 122 80', 3.4)}`;
+    return (
+      line(`M${l - 9} ${y + 2} q9 -8 18 0`, C.ink, 3.2) +
+      line(`M${r - 9} ${y + 2} q9 -8 18 0`, C.ink, 3.2)
+    );
   }
-  if (kind === 'half') {
-    // взгляд вбок, «жду»/«ошибка»
-    return `
-      ${circle(86, 80, 8.4, C.shirt, 2.6)}
-      ${circle(114, 80, 8.4, C.shirt, 2.6)}
-      <circle cx="88.5" cy="80" r="4.6" fill="${C.iris}"/>
-      <circle cx="116.5" cy="80" r="4.6" fill="${C.iris}"/>
-      <circle cx="90.2" cy="77.8" r="1.6" fill="#FFFFFF"/>
-      <circle cx="118.2" cy="77.8" r="1.6" fill="#FFFFFF"/>`;
+  const iris = kind === 'half' ? 5.2 : 6.2;
+  const eye = (cx) =>
+    circle(cx, y, 9, C.white) +
+    circle(cx, y + 0.5, iris, '#3B3560', null) +
+    circle(cx - 2, y - 2.5, 2.1, C.white, null);
+
+  if (tilt) {
+    return `<g transform="rotate(${tilt} 100 92)">${eye(l)}${eye(r)}</g>`;
   }
-  // большие дружелюбные глаза
-  return `
-    ${circle(86, 79, 9.4, C.shirt, 2.8)}
-    ${circle(114, 79, 9.4, C.shirt, 2.8)}
-    <circle cx="86" cy="80" r="5.4" fill="${C.iris}"/>
-    <circle cx="114" cy="80" r="5.4" fill="${C.iris}"/>
-    <circle cx="88" cy="77.4" r="1.9" fill="#FFFFFF"/>
-    <circle cx="116" cy="77.4" r="1.9" fill="#FFFFFF"/>`;
+  return eye(l) + eye(r);
 }
 
-function mouth(kind) {
-  switch (kind) {
-    case 'open':
-      return fill('M93 95 Q100 104 107 95 Q100 99 93 95 Z', '#C4546A', { w: 2.4 });
-    case 'grin':
-      return fill('M90 93 Q100 106 110 93 Z', '#C4546A', { w: 2.6 });
-    case 'wavy':
-      return line('M93 97 Q97 93 100 97 Q103 101 107 97', 2.8);
-    case 'small':
-      return line('M95 97 Q100 100 105 97', 2.6);
-    default:
-      return line('M92 95 Q100 101 108 95', 2.8);
-  }
+/** Рот: smile — мягкая улыбка, open — открытая радость, wavy — неуверенность, small — точка. */
+function mouth(kind, tilt = 0) {
+  const y = 96;
+  let body = '';
+  if (kind === 'smile') body = line(`M93 ${y} q7 7 14 0`, C.ink, 3);
+  else if (kind === 'open') body = fillLine(`M92 ${y - 1} q8 13 16 0 q-8 4 -16 0Z`, '#7A3B4A', C.ink, 2.6);
+  else if (kind === 'wavy') body = line(`M94 ${y + 1} q4 -5 7 0 q3 5 6 0`, C.ink, 3);
+  else body = circle(100, y + 1, 2.6, C.ink, null);
+
+  return tilt ? `<g transform="rotate(${tilt} 100 92)">${body}</g>` : body;
 }
 
-function head(kind = 'open', mouthKind = 'smile') {
-  return `
-  <!-- волосы: сзади -->
-  <path d="M54 82 Q50 34 100 30 Q150 34 146 82 Q146 106 132 112 L68 112 Q54 106 54 82 Z"
-        fill="${C.hair}" stroke="${C.ink}" stroke-width="${S}" stroke-linejoin="round"/>
-  <!-- шея -->
-  <rect x="92" y="108" width="16" height="14" rx="6" fill="${C.skinShade}" stroke="${C.ink}" stroke-width="${S}"/>
-  <!-- лицо -->
-  <path d="M64 74 Q64 44 100 44 Q136 44 136 74 Q136 104 100 110 Q64 104 64 74 Z"
-        fill="${C.skin}" stroke="${C.ink}" stroke-width="${S}" stroke-linejoin="round"/>
-  <!-- чёлка -->
-  <path d="M64 72 Q66 42 100 42 Q134 42 136 72 Q125 55 100 55 Q75 55 64 72 Z"
-        fill="${C.hair}" stroke="${C.ink}" stroke-width="${S}" stroke-linejoin="round"/>
-  <!-- два пучка -->
-  ${circle(58, 52, 11, C.hair, S)}
-  ${circle(142, 52, 11, C.hair, S)}
-  <!-- румянец -->
-  <ellipse cx="72" cy="92" rx="8" ry="5" fill="${C.blush}" opacity="0.55"/>
-  <ellipse cx="128" cy="92" rx="8" ry="5" fill="${C.blush}" opacity="0.55"/>
-  <!-- брови -->
-  ${line('M77 68 Q84 64 91 68', 2.6)}
-  ${line('M109 68 Q116 64 123 68', 2.6)}
-  ${eyes(kind)}
-  ${mouth(mouthKind)}`;
-}
-
-/* ── тело ─────────────────────────────────────────────────────────────── */
-
-const torso = () => `
-  <!-- юбка -->
-  ${fill('M74 148 L126 148 L134 176 L66 176 Z', C.skirt)}
-  <!-- блейзер -->
-  ${fill('M70 118 Q100 108 130 118 L136 152 Q100 160 64 152 Z', C.blazer)}
-  <!-- рубашка -->
-  ${fill('M92 114 L100 128 L108 114 L110 152 L90 152 Z', C.shirt, { w: 2.6 })}
-  <!-- галстук -->
-  ${fill('M97 120 L103 120 L105 132 L100 138 L95 132 Z', C.tie, { w: 2.4 })}
-  <!-- лацканы -->
-  ${fill('M92 114 L100 130 L88 146 Z', C.blazerDark, { w: 2.4 })}
-  ${fill('M108 114 L100 130 L112 146 Z', C.blazerDark, { w: 2.4 })}
-  <!-- ноги и туфли -->
-  <rect x="87" y="172" width="10" height="22" rx="5" fill="${C.skin}" stroke="${C.ink}" stroke-width="${S}"/>
-  <rect x="103" y="172" width="10" height="22" rx="5" fill="${C.skin}" stroke="${C.ink}" stroke-width="${S}"/>
-  <ellipse cx="91" cy="196" rx="11" ry="6" fill="${C.shoe}" stroke="${C.ink}" stroke-width="${S}"/>
-  <ellipse cx="109" cy="196" rx="11" ry="6" fill="${C.shoe}" stroke="${C.ink}" stroke-width="${S}"/>`;
-
-/** Рука: плечо (x,y) → локоть → кисть. */
-function arm(d, hand = { x: 0, y: 0 }) {
-  return `
-  <path d="${d}" fill="none" stroke="${C.ink}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="${d}" fill="none" stroke="${C.blazer}" stroke-width="11.6" stroke-linecap="round" stroke-linejoin="round"/>
-  ${circle(hand.x, hand.y, 8.2, C.skin, S)}`;
-}
-
-const coin = (x, y, r = 13) => `
-  ${circle(x, y, r, C.coin)}
-  <circle cx="${x}" cy="${y}" r="${r - 4}" fill="none" stroke="${C.coinDark}" stroke-width="2.4"/>
-  <text x="${x}" y="${y + 4.6}" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle" fill="#8A5A12">₽</text>`;
-
-const chartCard = (x, y, w = 54, h = 40, rot = 0) => `
-  <g transform="translate(${x} ${y}) rotate(${rot})">
-    <rect x="0" y="0" width="${w}" height="${h}" rx="7" fill="${C.paper}" stroke="${C.ink}" stroke-width="${S}"/>
-    <path d="M8 30 L18 22 L26 26 L36 14 L46 ${w - 8 > 46 ? 18 : 20}" fill="none" stroke="${C.chart}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="8" y="${h - 12}" width="10" height="6" rx="2" fill="${C.paperLine}"/>
-    <rect x="22" y="${h - 14}" width="8" height="8" rx="2" fill="${C.paperLine}"/>
+function head({ eyeKind = 'open', mouthKind = 'smile', tilt = 0 } = {}) {
+  const bun = (x) => circle(x, 52, 15, C.hair);
+  return `<g${tilt ? ` transform="rotate(${tilt} 100 100)"` : ''}>
+    ${bun(62)}${bun(138)}
+    ${circle(100, 76, 42, C.hair)}
+    ${fillLine('M58 82 q42 -34 84 0 q-6 -46 -42 -46 q-36 0 -42 46Z', C.hair, null, 0)}
+    ${circle(100, 82, 35, C.skin)}
+    ${fillLine('M65 64 q35 -26 70 0 q-4 -16 -35 -16 q-31 0 -35 16Z', C.hairDark, null, 0)}
+    ${ellipse(72, 90, 6.5, 4.5, C.pink, null, 0, -12)}
+    ${ellipse(128, 90, 6.5, 4.5, C.pink, null, 0, 12)}
+    ${eyes(eyeKind, tilt)}
+    ${mouth(mouthKind, tilt)}
   </g>`;
+}
 
-const stars = (list) =>
-  list
-    .map(
-      ([x, y, s]) =>
-        `<path d="M${x} ${y - s} L${x + s * 0.31} ${y - s * 0.31} L${x + s} ${y} L${x + s * 0.31} ${y + s * 0.31} L${x} ${y + s} L${x - s * 0.31} ${y + s * 0.31} L${x - s} ${y} L${x - s * 0.31} ${y - s * 0.31} Z"
-              fill="${C.star}" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/>`,
+/** Торс в блейзере поверх белой футболки; плечи на y=118. */
+function torso({ tie = false, skirt = true } = {}) {
+  return `
+    ${fillLine('M78 112 q22 -8 44 0 l6 34 q-28 8 -56 0Z', C.tee)}
+    ${fillLine('M76 112 q-16 4 -20 20 l-4 26 q6 10 20 8 l6 -30Z', C.blazer)}
+    ${fillLine('M124 112 q16 4 20 20 l4 26 q-6 10 -20 8 l-6 -30Z', C.blazer)}
+    ${line('M84 112 l16 20 l16 -20', C.blazerDark, 2.6)}
+    ${tie ? fillLine('M94 132 l6 6 l6 -6 l-6 -14Z', C.mint, C.mintInk, 2) : ''}
+    ${skirt ? fillLine('M66 168 h68 q4 8 -2 12 h-64 q-6 -4 -2 -12Z', C.skirt) : ''}
+  `;
+}
+
+function legs(kind = 'standing') {
+  if (kind === 'seated') {
+    return `
+      ${ellipse(100, 182, 46, 17, C.leg)}
+      ${ellipse(58, 194, 12, 8, C.shoe)}
+      ${ellipse(142, 194, 12, 8, C.shoe)}
+    `;
+  }
+  return `
+    ${fillLine('M86 180 v14 q0 6 6 6 h6 q6 0 6 -6 v-14Z', C.leg)}
+    ${fillLine('M102 180 v14 q0 6 6 6 h6 q6 0 6 -6 v-14Z', C.leg)}
+    ${ellipse(92, 202, 11, 6, C.shoe)}
+    ${ellipse(114, 202, 11, 6, C.shoe)}
+  `;
+}
+
+/**
+ * Рука: два штриха — тёмный контур и кожа поверх. Одним штрихом кожа
+ * сливается с белой футболкой и рука «исчезает».
+ */
+const arm = (d, hand) =>
+  line(d, C.ink, 13) + line(d, C.skin, 8.5) + circle(hand[0], hand[1], 6.6, C.skin);
+
+function coin(x, y, r = 11) {
+  return circle(x, y, r, C.gold, C.ink, 2.6) +
+    `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" fill="${C.goldDark}" stroke="none">₽</text>`;
+}
+
+/** Мини-график: карточка с линией и столбиками. */
+function chartCard(x, y, w, h, rotate = 0) {
+  const pts = [
+    [x + 10, y + h - 12],
+    [x + 20, y + h - 20],
+    [x + 30, y + h - 16],
+    [x + 40, y + h - 26],
+    [x + 50, y + h - 18],
+    [x + 58, y + h - 28],
+  ];
+  return `<g transform="rotate(${rotate} ${x + w / 2} ${y + h / 2})">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${C.white}" stroke="${C.ink}" stroke-width="2.6"/>
+    <path d="M${pts.map((p) => p.join(' ')).join(' L')}" stroke="${C.mintInk}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="${x + 10}" y="${y + 10}" width="7" height="9" rx="2" fill="${C.lavender}"/>
+    <rect x="${x + 21}" y="${y + 8}" width="7" height="11" rx="2" fill="${C.pink}"/>
+    <rect x="${x + 32}" y="${y + 11}" width="7" height="8" rx="2" fill="${C.beige}"/>
+  </g>`;
+}
+
+function sparkle(x, y, size, color) {
+  return `<path d="M${x} ${y - size} L${x + size * 0.32} ${y - size * 0.32} L${x + size} ${y} L${x + size * 0.32} ${y + size * 0.32} L${x} ${y + size} L${x - size * 0.32} ${y + size * 0.32} L${x - size} ${y} L${x - size * 0.32} ${y - size * 0.32}Z" fill="${color}" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/>`;
+}
+
+/** Облачко с вопросительным знаком — для позы «запуталась». */
+function questionBubble(x, y, text) {
+  return `<g>
+    <rect x="${x}" y="${y}" width="34" height="26" rx="9" fill="${C.white}" stroke="${C.ink}" stroke-width="2.6"/>
+    <path d="M${x + 10} ${y + 26} l6 9 l4 -9Z" fill="${C.white}" stroke="${C.ink}" stroke-width="2.6" stroke-linejoin="round"/>
+    <text x="${x + 17}" y="${y + 19}" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="${C.pinkInk}" stroke="none">${text}</text>
+  </g>`;
+}
+
+/** Конфетти: прямоугольники и треугольники в пастели, с контуром. */
+function confetti(pieces) {
+  return pieces
+    .map(([x, y, w, h, color, rot]) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="${color}" stroke="${C.ink}" stroke-width="1.8" transform="rotate(${rot} ${x} ${y})"/>`,
     )
-    .join('\n  ');
+    .join('');
+}
 
-const bubble = (x, y, text, w = 34, h = 30) => `
-  <g>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="11" fill="${C.talk}" stroke="${C.ink}" stroke-width="${S}"/>
-    <path d="M${x + 10} ${y + h} L${x + 6} ${y + h + 9} L${x + 20} ${y + h}" fill="${C.talk}" stroke="${C.ink}" stroke-width="${S}" stroke-linejoin="round"/>
-    <text x="${x + w / 2}" y="${y + h / 2 + 6}" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="${C.ink}">${text}</text>
+/** Песочные часы для позы «ждём». */
+function hourglass(x, y) {
+  return `<g>
+    ${fillLine(`M${x} ${y} h26 l-4 6 h-18Z`, C.beige, C.ink, 2.4)}
+    ${fillLine(`M${x} ${y + 32} h26 l-4 -6 h-18Z`, C.beige, C.ink, 2.4)}
+    ${fillLine(`M${x + 3} ${y + 6} h20 l-10 11Z`, C.pink, null, 0)}
+    ${fillLine(`M${x + 3} ${y + 26} h20 l-10 -11Z`, C.gold, null, 0)}
+    ${circle(x + 13, y + 28, 3, C.goldDark, null)}
   </g>`;
+}
 
-const dots = (x, y) => `
-  <g>
-    ${circle(x, y, 4, C.blazerDark, 2.4)}
-    ${circle(x + 14, y, 4, C.blazerDark, 2.4)}
-    ${circle(x + 28, y, 4, C.blazerDark, 2.4)}
-  </g>`;
-
-/* ── позы ─────────────────────────────────────────────────────────────── */
+/* ── позы ────────────────────────────────────────────────────────────── */
 
 const poses = {
-  hello: {
-    title: 'Мия — приветствие',
-    alt: 'Мия машет рукой и держит монетку',
-    body: `
-  ${torso()}
-  ${arm('M132 126 Q150 132 156 150', { x: 158, y: 156 })}
-  ${arm('M68 126 Q52 112 46 88', { x: 44, y: 80 })}
-  ${head('open', 'smile')}
-  ${coin(158, 162, 12)}
-  ${stars([[34, 60, 8], [168, 96, 6]])}`,
-  },
-  explain: {
-    title: 'Мия — объясняет',
-    alt: 'Мия показывает график и объясняет',
-    body: `
-  ${torso()}
-  ${arm('M68 126 Q52 138 44 152', { x: 42, y: 158 })}
-  ${arm('M132 126 Q148 132 152 146', { x: 154, y: 152 })}
-  ${head('open', 'open')}
-  ${chartCard(112, 132, 58, 42, -6)}
-  ${bubble(146, 16, '!', 30, 28)}`,
-  },
-  success: {
-    title: 'Мия — успех',
-    alt: 'Мия радуется успеху с поднятыми руками',
-    body: `
-  ${torso()}
-  ${arm('M68 126 Q46 118 40 96', { x: 38, y: 88 })}
-  ${arm('M132 126 Q154 118 160 96', { x: 162, y: 88 })}
-  ${head('closed', 'grin')}
-  ${stars([[26, 74, 10], [174, 78, 9], [56, 40, 7], [146, 38, 6]])}`,
-  },
-  error: {
-    title: 'Мия — ошибка',
-    alt: 'Мия растерялась и спрашивает, что пошло не так',
-    body: `
-  ${torso()}
-  ${arm('M68 126 Q54 140 52 156', { x: 50, y: 162 })}
-  ${arm('M132 126 Q146 140 148 156', { x: 150, y: 162 })}
-  ${head('half', 'wavy')}
-  ${bubble(148, 12, '?', 32, 30)}`,
-  },
-  waiting: {
-    title: 'Мия — ожидание',
-    alt: 'Мия ждёт, пока загрузятся данные',
-    body: `
-  ${torso()}
-  ${arm('M68 126 Q56 144 66 162', { x: 74, y: 164 })}
-  ${arm('M132 126 Q146 146 140 166', { x: 142, y: 168 })}
-  ${head('half', 'small')}
-  ${coin(142, 174, 13)}
-  ${dots(74, 18)}`,
-  },
+  // 1. Приветствие: поднятая рука, тёплая улыбка, пастельные искры.
+  hello: wrap(`
+    ${legs('standing')}
+    ${torso({ tie: true })}
+    ${head({ eyeKind: 'open', mouthKind: 'smile' })}
+    ${arm('M122 126 q26 -22 30 -54', [152, 70])}
+    ${arm('M78 124 q-10 16 -16 30', [61, 156])}
+    ${sparkle(30, 62, 9, C.gold)}
+    ${sparkle(168, 96, 6, C.lavender)}
+  `),
+
+  // 2. Объяснение: показывает на парящий график.
+  explain: wrap(`
+    ${legs('standing')}
+    ${torso()}
+    ${head({ eyeKind: 'open', mouthKind: 'open' })}
+    ${arm('M78 124 q-12 16 -16 28', [61, 154])}
+    ${arm('M122 124 q16 -8 26 -18', [150, 106])}
+    ${chartCard(112, 128, 62, 44, -5)}
+    ${sparkle(160, 60, 7, C.mint)}
+  `),
+
+  // 3. Радость: руки вверх, глаза закрыты, конфетти.
+  success: wrap(`
+    ${legs('standing')}
+    ${torso({ tie: true })}
+    ${head({ eyeKind: 'closed', mouthKind: 'open' })}
+    ${arm('M78 124 q-24 -20 -36 -62', [42, 60])}
+    ${arm('M122 124 q24 -20 36 -62', [158, 60])}
+    ${confetti([
+      [26, 40, 7, 11, C.pink, -18],
+      [44, 24, 6, 10, C.lavender, 14],
+      [150, 26, 6, 10, C.mint, -12],
+      [166, 48, 7, 11, C.beige, 22],
+      [34, 96, 6, 9, C.mint, 30],
+      [158, 104, 6, 9, C.pink, -24],
+    ])}
+    ${sparkle(30, 132, 8, C.gold)}
+    ${sparkle(170, 138, 7, C.gold)}
+  `),
+
+  // 4. Запуталась: наклон головы, знак вопроса над головой.
+  error: wrap(`
+    ${legs('standing')}
+    ${torso()}
+    ${head({ eyeKind: 'half', mouthKind: 'wavy', tilt: -9 })}
+    ${arm('M78 124 q-10 16 -16 28', [61, 154])}
+    ${arm('M122 126 q14 12 18 24', [141, 152])}
+    ${questionBubble(140, 14, '?')}
+  `),
+
+  // 5. Ждём: сидит по-турецки, рядом песочные часы.
+  waiting: wrap(`
+    ${legs('seated')}
+    ${torso({ skirt: false })}
+    ${head({ eyeKind: 'open', mouthKind: 'small' })}
+    ${arm('M78 126 q-12 14 -16 24', [62, 152])}
+    ${arm('M122 128 q12 10 14 18', [137, 148])}
+    ${hourglass(144, 142)}
+    ${circle(60, 34, 3.4, C.lavender, null)}
+    ${circle(76, 26, 2.6, C.pink, null)}
+  `),
 };
 
-/* ── вывод ────────────────────────────────────────────────────────────── */
-
-const wrap = (pose) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="${pose.alt}">
-  <title>${pose.title}</title>
-  <g stroke-linejoin="round">
-    ${pose.body.trim()}
-  </g>
-</svg>
-`;
-
 fs.mkdirSync(OUT, { recursive: true });
-for (const [name, pose] of Object.entries(poses)) {
+for (const [name, svg] of Object.entries(poses)) {
   const file = path.join(OUT, `mia-${name}.svg`);
-  fs.writeFileSync(file, wrap(pose), 'utf8');
-  console.log(`mia-${name}.svg → ${fs.statSync(file).size} B`);
+  fs.writeFileSync(file, svg + '\n', 'utf8');
+  console.log(`mia-${name}.svg → ${Buffer.byteLength(svg)} B`);
 }
