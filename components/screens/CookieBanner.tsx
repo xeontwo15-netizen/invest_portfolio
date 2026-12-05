@@ -53,7 +53,10 @@ export function CookieBanner() {
   if (!visible) return null;
 
   return (
-    <div className={styles.wrap} role="dialog" aria-modal="false" aria-labelledby="cookie-title">
+    <>
+      {/* Баннер фиксированный: спейсер не даёт ему закрыть последний абзац страницы. */}
+      <div className={styles.spacer} aria-hidden="true" />
+      <div className={styles.wrap} role="dialog" aria-modal="false" aria-labelledby="cookie-title">
       <div className={styles.text}>
         <strong id="cookie-title">Cookie и аналитика</strong>
         <p>
@@ -73,6 +76,7 @@ export function CookieBanner() {
           Принять аналитику
         </button>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

@@ -68,3 +68,14 @@
     padding: var(--space-3);
   }
 }
+
+/* Место под фиксированный баннер: контент страницы не уходит под него. */
+.spacer {
+  height: 104px;
+}
+
+@media (max-width: 639px) {
+  .spacer {
+    height: 150px;
+  }
+}
