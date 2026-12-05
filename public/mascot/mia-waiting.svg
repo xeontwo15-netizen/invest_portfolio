@@ -1,63 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Мия ждёт: скоро всё появится">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Мия ждёт, пока загрузятся данные">
   <title>Мия — ожидание</title>
-
-  <ellipse cx="100" cy="205" rx="62" ry="9" fill="#F4D7E7" opacity="0.65" />
-
-  <!-- ноги -->
-  <rect x="86" y="176" width="11" height="26" rx="5.5" fill="#F9D8C0" />
-  <rect x="103" y="176" width="11" height="26" rx="5.5" fill="#F9D8C0" />
-  <ellipse cx="90" cy="204" rx="11" ry="6" fill="#2B2B33" />
-  <ellipse cx="109" cy="204" rx="11" ry="6" fill="#2B2B33" />
-
-  <!-- корпус -->
-  <path d="M72 120 Q100 110 128 120 L136 178 Q100 186 64 178 Z" fill="#34405A" />
-  <path d="M92 116 L100 130 L108 116 L112 178 L88 178 Z" fill="#FFFFFF" />
-  <path d="M97 122 L103 122 L105 134 L100 140 L95 134 Z" fill="#3DDC97" />
-  <path d="M92 116 L100 132 L88 150 Z" fill="#455172" />
-  <path d="M108 116 L100 132 L112 150 Z" fill="#455172" />
-
-  <!-- руки опущены и держат песочные часы -->
-  <path d="M74 130 Q64 148 76 166" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
-  <path d="M126 130 Q136 148 124 166" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
-
-  <!-- песочные часы -->
-  <g transform="translate(100 166)">
-    <rect x="-14" y="-22" width="28" height="4" rx="2" fill="#B39DFF" />
-    <rect x="-14" y="18" width="28" height="4" rx="2" fill="#B39DFF" />
-    <path d="M-10 -18 L10 -18 L2 0 L10 18 L-10 18 L-2 0 Z" fill="#EEF1F7" stroke="#B39DFF" stroke-width="2" stroke-linejoin="round" />
-    <path d="M-6 14 L0 4 L6 14 Z" fill="#FFC857" />
-    <path d="M-6 -14 L0 -6 L6 -14 Z" fill="#FFC857" opacity="0.55" />
+  <g stroke-linejoin="round">
+    <!-- юбка -->
+  <path d="M74 148 L126 148 L134 176 L66 176 Z" fill="#C3D4EA" stroke="#2E2A3A" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- блейзер -->
+  <path d="M70 118 Q100 108 130 118 L136 152 Q100 160 64 152 Z" fill="#3B4A66" stroke="#2E2A3A" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- рубашка -->
+  <path d="M92 114 L100 128 L108 114 L110 152 L90 152 Z" fill="#FFFFFF" stroke="#2E2A3A" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- галстук -->
+  <path d="M97 120 L103 120 L105 132 L100 138 L95 132 Z" fill="#3DDC97" stroke="#2E2A3A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- лацканы -->
+  <path d="M92 114 L100 130 L88 146 Z" fill="#31405A" stroke="#2E2A3A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M108 114 L100 130 L112 146 Z" fill="#31405A" stroke="#2E2A3A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- ноги и туфли -->
+  <rect x="87" y="172" width="10" height="22" rx="5" fill="#FBD8C4" stroke="#2E2A3A" stroke-width="3.2"/>
+  <rect x="103" y="172" width="10" height="22" rx="5" fill="#FBD8C4" stroke="#2E2A3A" stroke-width="3.2"/>
+  <ellipse cx="91" cy="196" rx="11" ry="6" fill="#2B2B33" stroke="#2E2A3A" stroke-width="3.2"/>
+  <ellipse cx="109" cy="196" rx="11" ry="6" fill="#2B2B33" stroke="#2E2A3A" stroke-width="3.2"/>
+  
+  <path d="M68 126 Q56 144 66 162" fill="none" stroke="#2E2A3A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 126 Q56 144 66 162" fill="none" stroke="#3B4A66" stroke-width="11.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="74" cy="164" r="8.2" fill="#FBD8C4" stroke="#2E2A3A" stroke-width="3.2"/>
+  
+  <path d="M132 126 Q146 146 140 166" fill="none" stroke="#2E2A3A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M132 126 Q146 146 140 166" fill="none" stroke="#3B4A66" stroke-width="11.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="142" cy="168" r="8.2" fill="#FBD8C4" stroke="#2E2A3A" stroke-width="3.2"/>
+  
+  <!-- волосы: сзади -->
+  <path d="M54 82 Q50 34 100 30 Q150 34 146 82 Q146 106 132 112 L68 112 Q54 106 54 82 Z"
+        fill="#6B4A3A" stroke="#2E2A3A" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- шея -->
+  <rect x="92" y="108" width="16" height="14" rx="6" fill="#F3C3AC" stroke="#2E2A3A" stroke-width="3.2"/>
+  <!-- лицо -->
+  <path d="M64 74 Q64 44 100 44 Q136 44 136 74 Q136 104 100 110 Q64 104 64 74 Z"
+        fill="#FBD8C4" stroke="#2E2A3A" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- чёлка -->
+  <path d="M64 72 Q66 42 100 42 Q134 42 136 72 Q125 55 100 55 Q75 55 64 72 Z"
+        fill="#6B4A3A" stroke="#2E2A3A" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- два пучка -->
+  <circle cx="58" cy="52" r="11" fill="#6B4A3A" stroke="#2E2A3A" stroke-width="3.2"/>
+  <circle cx="142" cy="52" r="11" fill="#6B4A3A" stroke="#2E2A3A" stroke-width="3.2"/>
+  <!-- румянец -->
+  <ellipse cx="72" cy="92" rx="8" ry="5" fill="#F6A9B8" opacity="0.55"/>
+  <ellipse cx="128" cy="92" rx="8" ry="5" fill="#F6A9B8" opacity="0.55"/>
+  <!-- брови -->
+  <path d="M77 68 Q84 64 91 68" fill="none" stroke="#2E2A3A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M109 68 Q116 64 123 68" fill="none" stroke="#2E2A3A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  
+      <circle cx="86" cy="80" r="8.4" fill="#FFFFFF" stroke="#2E2A3A" stroke-width="2.6"/>
+      <circle cx="114" cy="80" r="8.4" fill="#FFFFFF" stroke="#2E2A3A" stroke-width="2.6"/>
+      <circle cx="88.5" cy="80" r="4.6" fill="#4A6FA5"/>
+      <circle cx="116.5" cy="80" r="4.6" fill="#4A6FA5"/>
+      <circle cx="90.2" cy="77.8" r="1.6" fill="#FFFFFF"/>
+      <circle cx="118.2" cy="77.8" r="1.6" fill="#FFFFFF"/>
+  <path d="M95 97 Q100 100 105 97" fill="none" stroke="#2E2A3A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <circle cx="142" cy="174" r="13" fill="#FFC857" stroke="#2E2A3A" stroke-width="3.2"/>
+  <circle cx="142" cy="174" r="9" fill="none" stroke="#E0A63C" stroke-width="2.4"/>
+  <text x="142" y="178.6" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle" fill="#8A5A12">₽</text>
+  
+  <g>
+    <circle cx="74" cy="18" r="4" fill="#31405A" stroke="#2E2A3A" stroke-width="2.4"/>
+    <circle cx="88" cy="18" r="4" fill="#31405A" stroke="#2E2A3A" stroke-width="2.4"/>
+    <circle cx="102" cy="18" r="4" fill="#31405A" stroke="#2E2A3A" stroke-width="2.4"/>
   </g>
-
-  <!-- кисти на часах -->
-  <circle cx="81" cy="170" r="7" fill="#F9D8C0" />
-  <circle cx="119" cy="170" r="7" fill="#F9D8C0" />
-
-  <!-- голова -->
-  <circle cx="100" cy="76" r="40" fill="#F9D8C0" />
-  <path d="M60 76 Q60 30 100 30 Q140 30 140 76 Q140 60 128 52 Q112 42 100 42 Q88 42 72 52 Q60 60 60 76 Z" fill="#6B4636" />
-  <circle cx="52" cy="56" r="12" fill="#6B4636" />
-  <circle cx="148" cy="56" r="12" fill="#6B4636" />
-  <path d="M82 46 Q100 38 118 46" stroke="#8A5C46" stroke-width="4" stroke-linecap="round" fill="none" />
-
-  <!-- спокойные глаза, взгляд вверх-вправо -->
-  <ellipse cx="86" cy="78" rx="8" ry="9.5" fill="#FFFFFF" />
-  <ellipse cx="114" cy="78" rx="8" ry="9.5" fill="#FFFFFF" />
-  <circle cx="87" cy="76" r="5" fill="#2B2B33" />
-  <circle cx="115" cy="76" r="5" fill="#2B2B33" />
-  <circle cx="88.6" cy="74" r="1.8" fill="#FFFFFF" />
-  <circle cx="116.6" cy="74" r="1.8" fill="#FFFFFF" />
-  <path d="M79 65 Q86 62 93 65" stroke="#6B4636" stroke-width="2.4" stroke-linecap="round" fill="none" />
-  <path d="M107 65 Q114 62 121 65" stroke="#6B4636" stroke-width="2.4" stroke-linecap="round" fill="none" />
-  <ellipse cx="74" cy="90" rx="7" ry="4" fill="#FFB3C1" opacity="0.7" />
-  <ellipse cx="126" cy="90" rx="7" ry="4" fill="#FFB3C1" opacity="0.7" />
-  <!-- маленькая спокойная улыбка -->
-  <path d="M94 93 Q100 97 106 93" stroke="#8A4B3A" stroke-width="2.6" stroke-linecap="round" fill="none" />
-
-  <!-- «…» над головой: загрузка -->
-  <g fill="#B39DFF">
-    <circle cx="60" cy="32" r="4" />
-    <circle cx="72" cy="26" r="3" opacity="0.75" />
-    <circle cx="82" cy="22" r="2.2" opacity="0.5" />
   </g>
 </svg>
