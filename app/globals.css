@@ -1,54 +1,148 @@
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #14161a;
-  --muted: #5b6470;
-  --line: #e3e6ea;
-}
+/**
+ * Базовые стили приложения. Токены и темы — в components/themes/tokens.css
+ * (подключается отдельным импортом в app/layout.tsx).
+ *
+ * Правило: здесь только «оболочка документа» и то, что нельзя навесить на
+ * компонент. Любая стилизация элемента трекера живёт в рядом лежащем
+ * *.module.css, иначе глобальные правила начинают воевать между страницами.
+ */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1014;
-    --fg: #e8eaed;
-    --muted: #9aa3ad;
-    --line: #24292f;
-  }
-}
-
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+  background-color: var(--bg-app);
+  background-image: var(--bg-app-glow, none);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 32px 20px;
+/* Заголовки: плотный трекинг и «оптически» меньший межстрочный, чем у текста. */
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
 }
 
 a {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+/* Деньги и метрики: цифры не должны «прыгать» при обновлении значений. */
+[data-numeric],
+.numeric {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Видимый фокус только с клавиатуры/программно, но всегда заметный. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-6) 0;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
   color: inherit;
 }
 
-table {
-  border-collapse: collapse;
+/* Контейнеры страниц: сетка задаётся в layout, отступы живут здесь. */
+main {
   width: 100%;
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
 }
 
-th,
-td {
-  border-bottom: 1px solid var(--line);
-  padding: 8px 12px;
-  text-align: left;
+@media (max-width: 640px) {
+  main {
+    padding: var(--space-5) var(--space-4) var(--space-10);
+  }
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--text-muted);
+}
+
+/* «Скрыто, но доступно скринридеру» — без display:none. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

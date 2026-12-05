@@ -1,0 +1,114 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.labels {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.value {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+.success .bar {
+  background: var(--success);
+}
+.warning .bar {
+  background: var(--warning);
+}
+.danger .bar {
+  background: var(--danger);
+}
+.info .bar {
+  background: var(--info);
+}
+.violet .bar {
+  background: var(--chart-4);
+}
+
+/* Полосатый залив для «идёт загрузка/синхронизация». */
+.striped .bar {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.28) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.28) 75%,
+    transparent 75%
+  );
+  background-size: 16px 16px;
+  animation: stripes 900ms linear infinite;
+}
+
+@keyframes stripes {
+  to {
+    background-position: 16px 0;
+  }
+}
+
+.indeterminate .bar {
+  width: 35% !important;
+  animation: slide 1.4s var(--ease-standard) infinite;
+}
+
+@keyframes slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+/* Размеры */
+.sm .track {
+  height: 6px;
+}
+.lg .track {
+  height: 12px;
+}
+
+/* game: прогресс — «полоска конфеты»: толстая, с бликом и звёздочкой. */
+:global([data-theme='game']) .track {
+  height: 18px;
+  box-shadow: inset 0 0 0 2px var(--border-strong);
+}
+
+:global([data-theme='game']) .bar {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 55%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .striped .bar,
+  .indeterminate .bar {
+    animation: none;
+  }
+}

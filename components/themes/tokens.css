@@ -1,0 +1,351 @@
+/* ============================================================================
+   Дизайн-токены инвест-трекера
+   ----------------------------------------------------------------------------
+   Один слой примитивов (цвета, интервалы, скругления, типографика, тени) и
+   один слой семантики (--bg-surface, --text-muted, --accent …). Компоненты
+   используют ТОЛЬКО семантику: иначе третья тема потребует правок в каждом
+   файле.
+
+   Тема задаётся атрибутом на <html>: [data-theme="dark"|"light"|"game"].
+   Переключение — next-themes, без перезагрузки и без мигания (класс/атрибут
+   ставится inline-скриптом до первой отрисовки).
+   ========================================================================== */
+
+/* ----------------------------- Примитивы --------------------------------- */
+:root {
+  /* Палитра — брендовый зелёный один на все темы, меняется только его роль. */
+  --color-green-50: #ecfdf5;
+  --color-green-100: #d1fae5;
+  --color-green-200: #a7f3d0;
+  --color-green-300: #6ee7b7;
+  --color-green-400: #3ddc97;
+  --color-green-500: #22c58a;
+  --color-green-600: #12a374;
+  --color-green-700: #0d7f5c;
+  --color-green-900: #064e3b;
+
+  --color-red-400: #ff7a7a;
+  --color-red-500: #ef5350;
+  --color-red-600: #d32f2f;
+  --color-amber-400: #ffc857;
+  --color-amber-500: #f2a93b;
+  --color-blue-400: #6aa9ff;
+  --color-blue-500: #3f8cff;
+  --color-violet-400: #b39dff;
+
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f7f8fa;
+  --color-neutral-100: #eef0f4;
+  --color-neutral-200: #e0e4ea;
+  --color-neutral-300: #c9cfd9;
+  --color-neutral-400: #9aa3b2;
+  --color-neutral-500: #6c7787;
+  --color-neutral-600: #4c5665;
+  --color-neutral-700: #343d4a;
+  --color-neutral-800: #1e242e;
+  --color-neutral-850: #171c24;
+  --color-neutral-900: #0f1115;
+  --color-neutral-950: #0a0c10;
+
+  /* Сетка интервалов: шаг 4, чтобы «воздух» HIG и плотность CSFOLDER жили
+     на одной шкале. Используются только эти значения. */
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-9: 32px;
+  --space-10: 40px;
+  --space-11: 48px;
+  --space-12: 64px;
+  --space-13: 80px;
+
+  /* Радиусы */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+
+  /* Типографика: Inter, если установлен; иначе системный SF Pro / Segoe UI.
+     next/font не используем намеренно — сборка не должна ходить в сеть. */
+  --font-sans: 'Inter', 'Inter var', -apple-system, BlinkMacSystemFont, 'SF Pro Text',
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-numeric: 'Inter', 'SF Mono', 'Roboto Mono', ui-monospace, monospace;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI',
+    sans-serif;
+  --font-game: 'Nunito', 'Quicksand', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --fs-3xl: 28px;
+  --fs-4xl: 36px;
+  --fs-5xl: 46px;
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.65;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-black: 800;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.02em;
+
+  /* Движение: короткое, без пружин — «дорогое» ощущение создаётся не
+     анимацией, а точностью. */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Слои */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-header: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* Метрика сетки */
+  --layout-max: 1200px;
+  --layout-narrow: 760px;
+  --header-height: 64px;
+}
+
+/* ------------------------------- DARK ------------------------------------ */
+/* Глубокий фон, карточка чуть светлее фона + бордер. Тени почти не нужны:
+   глубину дают контраст поверхностей и границы 1px.
+   ВАЖНО: тёмная тема — ещё и значение по умолчанию на :root. До гидратации
+   (и в отключённом JS) data-theme на <html> ещё нет, а семантические
+   переменные уже должны существовать — иначе первый кадр отрисуется пустым. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-app: #0f1115;
+  --bg-app-glow: radial-gradient(1200px 600px at 15% -10%, rgba(61, 220, 151, 0.08), transparent 60%);
+  --bg-surface: #151920;
+  --bg-surface-2: #1a1f27;
+  --bg-elevated: #1d232c;
+  --bg-input: #12161c;
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --bg-active: rgba(255, 255, 255, 0.07);
+  --bg-inverse: #f3f5f8;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-accent: rgba(61, 220, 151, 0.35);
+
+  --text: #e9edf2;
+  --text-muted: #98a2b3;
+  --text-subtle: #6b7688;
+  --text-inverse: #0f1115;
+
+  --accent: #3ddc97;
+  --accent-hover: #56e6a8;
+  --accent-press: #2cc784;
+  --accent-soft: rgba(61, 220, 151, 0.12);
+  --accent-soft-hover: rgba(61, 220, 151, 0.18);
+  --accent-contrast: #04150e;
+
+  --success: #3ddc97;
+  --danger: #ff7a7a;
+  --danger-soft: rgba(255, 122, 122, 0.12);
+  --warning: #ffc857;
+  --warning-soft: rgba(255, 200, 87, 0.12);
+  --info: #6aa9ff;
+  --info-soft: rgba(106, 169, 255, 0.12);
+
+  --focus-ring: 0 0 0 2px #0f1115, 0 0 0 4px rgba(61, 220, 151, 0.75);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
+  --shadow-card: none;
+
+  --chart-1: #3ddc97;
+  --chart-2: #6aa9ff;
+  --chart-3: #ffc857;
+  --chart-4: #b39dff;
+  --chart-5: #ff7a7a;
+}
+
+/* ------------------------------- LIGHT ----------------------------------- */
+/* Белый/серый фон, тот же зелёный. Глубина — тенями, бордеры почти прозрачные:
+   это «карточки на бумаге», как у Snowball. */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-app: #f6f7f9;
+  --bg-app-glow: radial-gradient(1000px 500px at 20% -10%, rgba(34, 197, 138, 0.07), transparent 55%);
+  --bg-surface: #ffffff;
+  --bg-surface-2: #fbfcfd;
+  --bg-elevated: #ffffff;
+  --bg-input: #f3f5f8;
+  --bg-hover: rgba(15, 17, 21, 0.035);
+  --bg-active: rgba(15, 17, 21, 0.06);
+  --bg-inverse: #0f1115;
+
+  --border: rgba(15, 17, 21, 0.07);
+  --border-strong: rgba(15, 17, 21, 0.12);
+  --border-accent: rgba(18, 163, 116, 0.28);
+
+  --text: #14181f;
+  --text-muted: #5b6473;
+  --text-subtle: #858e9c;
+  --text-inverse: #ffffff;
+
+  --accent: #12b981;
+  --accent-hover: #0ea271;
+  --accent-press: #0b8a61;
+  --accent-soft: rgba(18, 185, 129, 0.1);
+  --accent-soft-hover: rgba(18, 185, 129, 0.16);
+  --accent-contrast: #04150e;
+
+  --success: #12a374;
+  --danger: #d92d20;
+  --danger-soft: rgba(217, 45, 32, 0.08);
+  --warning: #b7791f;
+  --warning-soft: rgba(242, 169, 59, 0.14);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.09);
+
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px rgba(18, 185, 129, 0.6);
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 6px 16px -4px rgba(16, 24, 40, 0.1), 0 2px 6px -2px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 20px 40px -12px rgba(16, 24, 40, 0.18);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
+
+  --chart-1: #12b981;
+  --chart-2: #3f8cff;
+  --chart-3: #f2a93b;
+  --chart-4: #8b5cf6;
+  --chart-5: #ef5350;
+}
+
+/* -------------------------------- GAME ----------------------------------- */
+/* Детский режим: пастель, крупные скругления, толстые «мягкие» границы,
+   цветные тени и игрушечная типографика. Плотность ниже, элементы крупнее —
+   интерфейс должен прощаться с промахами пальцем. */
+[data-theme='game'] {
+  color-scheme: light;
+
+  --bg-app: #fff5fb;
+  --bg-app-glow: radial-gradient(900px 500px at 90% 0%, rgba(179, 157, 255, 0.35), transparent 60%),
+    radial-gradient(700px 400px at 0% 100%, rgba(61, 220, 151, 0.28), transparent 60%);
+  --bg-surface: #ffffff;
+  --bg-surface-2: #fdf4fb;
+  --bg-elevated: #ffffff;
+  --bg-input: #fff9fd;
+  --bg-hover: rgba(179, 157, 255, 0.12);
+  --bg-active: rgba(179, 157, 255, 0.2);
+  --bg-inverse: #3b2a4d;
+
+  --border: #ffe3f3;
+  --border-strong: #f7c8e4;
+  --border-accent: #b6f0d6;
+
+  --text: #3b2a4d;
+  --text-muted: #7b6a8c;
+  --text-subtle: #a294b1;
+  --text-inverse: #ffffff;
+
+  --accent: #ff8fc7;
+  --accent-hover: #ff76b9;
+  --accent-press: #f25fa5;
+  --accent-soft: #ffe7f4;
+  --accent-soft-hover: #ffd8ec;
+  --accent-contrast: #4a1730;
+
+  --success: #23b886;
+  --danger: #f76a6a;
+  --danger-soft: #ffe7e7;
+  --warning: #f2a93b;
+  --warning-soft: #fff2d9;
+  --info: #7c9cff;
+  --info-soft: #eaefff;
+
+  --focus-ring: 0 0 0 3px #ffffff, 0 0 0 6px rgba(255, 143, 199, 0.7);
+
+  /* Игрушечные тени: смещение вниз без размытия — «наклейка на странице». */
+  --shadow-sm: 0 2px 0 #f0cfe2;
+  --shadow-md: 0 4px 0 #f0cfe2;
+  --shadow-lg: 0 8px 0 #edc3da;
+  --shadow-card: 0 6px 0 #f4d7e7, 0 12px 28px -12px rgba(139, 92, 246, 0.28);
+
+  /* Крупнее всех: детский режим не должен требовать точности. */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-2xl: 40px;
+
+  --font-sans: var(--font-game);
+  --font-numeric: var(--font-game);
+  --font-display: var(--font-game);
+  --fs-2xs: 12px;
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 21px;
+  --fs-2xl: 26px;
+  --fs-3xl: 32px;
+  --fs-4xl: 40px;
+  --fs-5xl: 52px;
+
+  --chart-1: #23b886;
+  --chart-2: #7c9cff;
+  --chart-3: #f2a93b;
+  --chart-4: #b39dff;
+  --chart-5: #ff8fc7;
+}
+
+/* Плотный вариант таблиц для dashboard: тот же компонент, меньше отступы.
+   Специфичность выше темы — работает во всех трёх. */
+[data-density='compact'] {
+  --table-cell-y: var(--space-2);
+  --table-cell-x: var(--space-4);
+}
+[data-density='comfortable'] {
+  --table-cell-y: var(--space-5);
+  --table-cell-x: var(--space-6);
+}
+
+/* Базовые токены таблиц — значения по умолчанию. */
+:root {
+  --table-cell-y: var(--space-3);
+  --table-cell-x: var(--space-5);
+  --table-row-hover: var(--bg-hover);
+  --table-header-bg: transparent;
+}
+
+/* Доступность: уважаем системную настройку, но не отключаем переходы совсем —
+   иначе переключение темы «прыгает». */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

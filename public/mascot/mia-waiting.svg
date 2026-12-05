@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Мия ждёт: скоро всё появится">
+  <title>Мия — ожидание</title>
+
+  <ellipse cx="100" cy="205" rx="62" ry="9" fill="#F4D7E7" opacity="0.65" />
+
+  <!-- ноги -->
+  <rect x="86" y="176" width="11" height="26" rx="5.5" fill="#F9D8C0" />
+  <rect x="103" y="176" width="11" height="26" rx="5.5" fill="#F9D8C0" />
+  <ellipse cx="90" cy="204" rx="11" ry="6" fill="#2B2B33" />
+  <ellipse cx="109" cy="204" rx="11" ry="6" fill="#2B2B33" />
+
+  <!-- корпус -->
+  <path d="M72 120 Q100 110 128 120 L136 178 Q100 186 64 178 Z" fill="#34405A" />
+  <path d="M92 116 L100 130 L108 116 L112 178 L88 178 Z" fill="#FFFFFF" />
+  <path d="M97 122 L103 122 L105 134 L100 140 L95 134 Z" fill="#3DDC97" />
+  <path d="M92 116 L100 132 L88 150 Z" fill="#455172" />
+  <path d="M108 116 L100 132 L112 150 Z" fill="#455172" />
+
+  <!-- руки опущены и держат песочные часы -->
+  <path d="M74 130 Q64 148 76 166" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
+  <path d="M126 130 Q136 148 124 166" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
+
+  <!-- песочные часы -->
+  <g transform="translate(100 166)">
+    <rect x="-14" y="-22" width="28" height="4" rx="2" fill="#B39DFF" />
+    <rect x="-14" y="18" width="28" height="4" rx="2" fill="#B39DFF" />
+    <path d="M-10 -18 L10 -18 L2 0 L10 18 L-10 18 L-2 0 Z" fill="#EEF1F7" stroke="#B39DFF" stroke-width="2" stroke-linejoin="round" />
+    <path d="M-6 14 L0 4 L6 14 Z" fill="#FFC857" />
+    <path d="M-6 -14 L0 -6 L6 -14 Z" fill="#FFC857" opacity="0.55" />
+  </g>
+
+  <!-- кисти на часах -->
+  <circle cx="81" cy="170" r="7" fill="#F9D8C0" />
+  <circle cx="119" cy="170" r="7" fill="#F9D8C0" />
+
+  <!-- голова -->
+  <circle cx="100" cy="76" r="40" fill="#F9D8C0" />
+  <path d="M60 76 Q60 30 100 30 Q140 30 140 76 Q140 60 128 52 Q112 42 100 42 Q88 42 72 52 Q60 60 60 76 Z" fill="#6B4636" />
+  <circle cx="52" cy="56" r="12" fill="#6B4636" />
+  <circle cx="148" cy="56" r="12" fill="#6B4636" />
+  <path d="M82 46 Q100 38 118 46" stroke="#8A5C46" stroke-width="4" stroke-linecap="round" fill="none" />
+
+  <!-- спокойные глаза, взгляд вверх-вправо -->
+  <ellipse cx="86" cy="78" rx="8" ry="9.5" fill="#FFFFFF" />
+  <ellipse cx="114" cy="78" rx="8" ry="9.5" fill="#FFFFFF" />
+  <circle cx="87" cy="76" r="5" fill="#2B2B33" />
+  <circle cx="115" cy="76" r="5" fill="#2B2B33" />
+  <circle cx="88.6" cy="74" r="1.8" fill="#FFFFFF" />
+  <circle cx="116.6" cy="74" r="1.8" fill="#FFFFFF" />
+  <path d="M79 65 Q86 62 93 65" stroke="#6B4636" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <path d="M107 65 Q114 62 121 65" stroke="#6B4636" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <ellipse cx="74" cy="90" rx="7" ry="4" fill="#FFB3C1" opacity="0.7" />
+  <ellipse cx="126" cy="90" rx="7" ry="4" fill="#FFB3C1" opacity="0.7" />
+  <!-- маленькая спокойная улыбка -->
+  <path d="M94 93 Q100 97 106 93" stroke="#8A4B3A" stroke-width="2.6" stroke-linecap="round" fill="none" />
+
+  <!-- «…» над головой: загрузка -->
+  <g fill="#B39DFF">
+    <circle cx="60" cy="32" r="4" />
+    <circle cx="72" cy="26" r="3" opacity="0.75" />
+    <circle cx="82" cy="22" r="2.2" opacity="0.5" />
+  </g>
+</svg>

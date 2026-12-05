@@ -1,0 +1,128 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+/* surface — базовая карточка контента; elevated — «поповер» над сеткой;
+   flat — без рамки и тени, для вложенных блоков внутри карточки. */
+.surface {
+  background: var(--bg-surface);
+}
+
+.elevated {
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+}
+
+.flat {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* game-тема получает «наклейку»: граница толще, скругления крупнее. */
+:global([data-theme='game']) .surface,
+:global([data-theme='game']) .elevated {
+  border-width: 2px;
+}
+
+.interactive {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+
+.interactive:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.interactive:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Один источник внутреннего отступа: Card задаёт --card-pad, части карточки
+   его читают. Так «padding» не дублируется у контейнера и у тела. */
+.pad-none {
+  --card-pad: 0px;
+}
+.pad-sm {
+  --card-pad: var(--space-5);
+}
+.pad-md {
+  --card-pad: var(--space-6);
+}
+.pad-lg {
+  --card-pad: var(--space-8);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--card-pad) var(--card-pad) 0;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.action {
+  flex: none;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--card-pad);
+  min-width: 0;
+}
+
+/* Под заголовком верхний отступ меньше: воздух уже дал заголовок. */
+.header + .body {
+  padding-top: var(--space-4);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--card-pad);
+  border-top: 1px solid var(--border);
+}

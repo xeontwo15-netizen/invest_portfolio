@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Мия приветствует и держит монетку">
+  <title>Мия — приветствие</title>
+  <defs>
+    <linearGradient id="mia-blazer-hello" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B4865" stop-opacity="0.56" />
+      <stop offset="1" stop-color="#2C3752" />
+    </linearGradient>
+  </defs>
+
+  <!-- фон-наклейка -->
+  <ellipse cx="100" cy="205" rx="62" ry="9" fill="#F4D7E7" opacity="0.65" />
+
+  <!-- ноги -->
+  <rect x="86" y="176" width="11" height="26" rx="5.5" fill="#F9D8C0" />
+  <rect x="103" y="176" width="11" height="26" rx="5.5" fill="#F9D8C0" />
+  <ellipse cx="90" cy="204" rx="11" ry="6" fill="#2B2B33" />
+  <ellipse cx="109" cy="204" rx="11" ry="6" fill="#2B2B33" />
+
+  <!-- корпус: блейзер -->
+  <path d="M72 120 Q100 110 128 120 L136 178 Q100 186 64 178 Z" fill="url(#mia-blazer-hello)" />
+  <!-- рубашка -->
+  <path d="M92 116 L100 130 L108 116 L112 178 L88 178 Z" fill="#FFFFFF" />
+  <!-- галстук -->
+  <path d="M97 122 L103 122 L105 134 L100 140 L95 134 Z" fill="#3DDC97" />
+  <!-- лацканы -->
+  <path d="M92 116 L100 132 L88 150 Z" fill="#455172" />
+  <path d="M108 116 L100 132 L112 150 Z" fill="#455172" />
+
+  <!-- левая рука с монеткой -->
+  <path d="M70 128 Q56 146 62 164" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
+  <circle cx="62" cy="167" r="12" fill="#FFC857" />
+  <circle cx="62" cy="167" r="8" fill="none" stroke="#E8A93B" stroke-width="2" />
+  <text x="62" y="172" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#8A5A12">₽</text>
+
+  <!-- правая рука: машет -->
+  <path d="M132 126 Q152 114 166 74" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
+  <circle cx="168" cy="69" r="9" fill="#F9D8C0" />
+
+  <!-- голова -->
+  <circle cx="100" cy="76" r="40" fill="#F9D8C0" />
+  <!-- волосы: шапка -->
+  <path d="M60 76 Q60 30 100 30 Q140 30 140 76 Q140 60 128 52 Q112 42 100 42 Q88 42 72 52 Q60 60 60 76 Z" fill="#6B4636" />
+  <!-- хвостики -->
+  <circle cx="52" cy="56" r="12" fill="#6B4636" />
+  <circle cx="148" cy="56" r="12" fill="#6B4636" />
+  <!-- блик волос -->
+  <path d="M82 46 Q100 38 118 46" stroke="#8A5C46" stroke-width="4" stroke-linecap="round" fill="none" />
+
+  <!-- глаза -->
+  <ellipse cx="86" cy="78" rx="8" ry="9.5" fill="#FFFFFF" />
+  <ellipse cx="114" cy="78" rx="8" ry="9.5" fill="#FFFFFF" />
+  <circle cx="87" cy="79" r="5" fill="#2B2B33" />
+  <circle cx="113" cy="79" r="5" fill="#2B2B33" />
+  <circle cx="88.6" cy="77" r="1.8" fill="#FFFFFF" />
+  <circle cx="114.6" cy="77" r="1.8" fill="#FFFFFF" />
+  <!-- брови -->
+  <path d="M79 66 Q86 62 93 66" stroke="#6B4636" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <path d="M107 66 Q114 62 121 66" stroke="#6B4636" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <!-- румянец -->
+  <ellipse cx="74" cy="90" rx="7" ry="4" fill="#FFB3C1" opacity="0.75" />
+  <ellipse cx="126" cy="90" rx="7" ry="4" fill="#FFB3C1" opacity="0.75" />
+  <!-- улыбка -->
+  <path d="M93 92 Q100 99 107 92" stroke="#8A4B3A" stroke-width="2.6" stroke-linecap="round" fill="none" />
+
+  <!-- звёздочки приветствия -->
+  <path d="M36 58 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1 Z" fill="#FFC857" />
+  <path d="M164 44 l2.4 5.6 5.6 0.8 -4 4 0.8 5.6 -4.8 -2.4 -4.8 2.4 0.8 -5.6 -4 -4 5.6 -0.8 Z" fill="#B39DFF" />
+</svg>

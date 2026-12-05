@@ -1,13 +1,30 @@
-# components/
+# components/ui/
 
-Переиспользуемые компоненты. Правила:
+Примитивы интерфейса. Каждый компонент — серверный по умолчанию (без
+`'use client'`), стили в `*.module.css` рядом, интерактив только там, где он
+обязателен (`ThemeSwitcher`, кликабельные строки таблицы).
 
-- `components/ui/` — примитивы без знания о домене (Button, Input, Modal, Table,
-  Money, DatePicker). Только Tailwind/CSS-переменные, никаких импортов `lib/*`.
-- `components/themes/` — провайдеры и переключатели темы, токены дизайна
-  (light/dark/child), `ThemeProvider`, `ThemeToggle`. Цвета — через CSS-переменные
-  из `app/globals.css`, чтобы тема ребёнка не протекала во взрослый контур.
-- Доменные компоненты (AssetCard, CashflowCalendar) — на уровень выше,
-  в `components/`, не в `ui/`.
+Компонент не знает цветов: в его CSS только семантические переменные из
+`components/themes/tokens.css`.
 
-Сейчас каталоги пустые: по условию задачи UI не пишется.
+| Компонент | Когда использовать |
+|---|---|
+| `Card` (+ `CardHeader`, `CardBody`, `CardFooter`) | любой блок контента; `padding="none"` — когда внутри таблица |
+| `Button` | действия; `variant` — primary (одно главное действие на экран), secondary, ghost, danger |
+| `Badge` | статусы выплат и типы активов; текст короткий, статус не только цветом (`dot`) |
+| `ProgressBar` | прогресс к цели, «Путь инвестора», синхронизация (`indeterminate`) |
+| `Table` (+ `TableHead`, `TableRow`, `TableCell`, `TableFoot`, `TableEmpty`, `TableLoadingRows`) | портфель, история оценок, операции; числа — `align="right"` + `data-numeric` |
+| `Skeleton` | загрузка; повторяет геометрию реального блока |
+| `EmptyState` | «данных ещё нет»: показывает маскота и одно действие |
+| `ErrorState` | сбой: человеческое описание + технический `details` + повтор |
+| `Mascot` | Мия в пяти позах (`hello`, `explain`, `success`, `error`, `waiting`) |
+
+Правило трёх состояний: у каждого блока данных обязательны загрузка, пустота и
+ошибка. Если экран показывает числа — рядом должно быть чем показать
+«данные на вчера» (бейдж, а не молчаливая подмена).
+
+Витрина всех компонентов и трёх тем: `/dashboard/design`
+(`app/(dashboard)/dashboard/design/`).
+
+Пропсы и правила — [../../docs/ui-kit.md](../../docs/ui-kit.md);
+маскот — [../../docs/mascot.md](../../docs/mascot.md).

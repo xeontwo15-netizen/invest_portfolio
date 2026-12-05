@@ -62,11 +62,13 @@ invest/
 │   ├── layout.tsx         # корневой layout, метаданные
 │   └── page.tsx           # «/» → редирект по роли
 ├── components/
-│   ├── ui/                # примитивы (Button, Card, Table) — сюда
-│   └── themes/            # темы и токены оформления
+│   ├── ui/                # Card, Button, Badge, ProgressBar, Table, Skeleton,
+│   │                      # EmptyState, ErrorState, Mascot
+│   └── themes/            # tokens.css (3 темы), ThemeProvider, ThemeSwitcher
 ├── lib/                   # доменная логика и инфраструктура (см. docs/code-map.md)
 │   └── brokers/           # адаптеры брокеров, кеш, парсеры отчётов
 ├── prisma/                # schema.prisma, seed, migrations
+├── public/mascot/         # Мия: 5 поз (SVG)
 ├── types/                 # augmentation для next-auth
 ├── middleware.ts          # защита роутов на edge
 ├── Dockerfile             # standalone-сборка для VM
@@ -130,6 +132,42 @@ lib/brokers/adapters/*  lib/brokers/parsers/*  lib/brokers/cache.ts
 
 Подробности, таблица «брокер → режим → ограничения» и примеры ошибок —
 [docs/brokers.md](docs/brokers.md).
+
+---
+
+## Дизайн-система
+
+Оформление строится на **CSS-переменных** и трёх темах: `dark` (по умолчанию),
+`light`, `game` — для детского режима. Переключение через `next-themes`:
+атрибут `data-theme` на `<html>`, без перезагрузки и без мигания (тема
+применяется до первой отрисовки). Детский контур прибит к `game` каскадом на
+поддереве — ребёнок не может «выпасть» из игровой темы.
+
+```
+components/themes/tokens.css         токены + три темы (единственный источник значений)
+components/themes/ThemeProvider.tsx  next-themes: data-theme
+components/themes/ThemeSwitcher.tsx  переключатель тем (взрослый контур)
+components/ui/*                      Card, Button, Badge, ProgressBar, Table,
+                                     Skeleton, EmptyState, ErrorState, Mascot
+app/(dashboard)/dashboard/design/    живая витрина всех компонентов и тем
+public/mascot/mia-*.svg              Мия: 5 поз (hello, explain, success, error, waiting)
+```
+
+Принципы:
+
+- **Компонент не знает цвета.** В `*.module.css` — только семантические
+  переменные (`--bg-surface`, `--text-muted`), никаких hex-значений.
+- **Ориентиры:** Snowball (воздух, карточки), Apple HIG (типографика, ритм
+  отступов 4/8/12…80, скругления), CSFOLDER (плотные таблицы, табличные цифры).
+- **Три состояния данных обязательны:** загрузка (`Skeleton`), пусто
+  (`EmptyState`), ошибка (`ErrorState` с повтором). Числа — `tabular-nums`,
+  чтобы не дёргать макет при обновлении.
+- **Доступность:** видимый фокус, контраст ≥ 4.5:1, статус не только цветом,
+  площадь нажатия ≥ 40×40 px (в `game` — 48×48), анимации отключаются при
+  `prefers-reduced-motion`.
+
+Токены, пропсы компонентов и чеклист нового экрана — [docs/ui-kit.md](docs/ui-kit.md).
+Мия и требования к иллюстрациям — [docs/mascot.md](docs/mascot.md).
 
 ---
 
@@ -224,6 +262,8 @@ docker run -p 3000:3000 --env-file .env invest-tracker
 | [docs/code-map.md](docs/code-map.md) | карта кода: файл → ответственность |
 | [docs/roadmap.md](docs/roadmap.md) | этапы, бэклог, принятые и отложенные решения |
 | [docs/brokers.md](docs/brokers.md) | интеграции: адаптеры API, парсеры отчётов, retry, кеш |
+| [docs/ui-kit.md](docs/ui-kit.md) | дизайн-система: токены, темы, компоненты с пропсами, a11y |
+| [docs/mascot.md](docs/mascot.md) | Мия: характер, канон внешности, пять поз, требования к SVG |
 | [docs/glossary.md](docs/glossary.md) | термины домена |
 
 ---
@@ -246,6 +286,8 @@ docker run -p 3000:3000 --env-file .env invest-tracker
 
 ## Статус проекта
 
-Каркас: схема данных, доступ, API, метрики, Docker, документация. UI не начат —
-страницы `app/(dashboard)/**` и `app/(child)/**` пока заглушки с решениями по
-авторизации. Ближайшие шаги — [docs/roadmap.md](docs/roadmap.md).
+Готово: схема данных, доступ, API, метрики, интеграции с брокерами, дизайн-система
+(три темы + компоненты + витрина `/dashboard/design`), Docker, документация.
+Продуктовые экраны (`app/(dashboard)/**`, `app/(child)/**`) пока заглушки:
+дизайн-система и API готовы, вёрстка страниц — следующий этап
+([docs/roadmap.md](docs/roadmap.md)).

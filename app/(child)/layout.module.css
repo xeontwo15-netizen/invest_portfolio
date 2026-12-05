@@ -1,0 +1,125 @@
+/* Детский контур: пастель, крупные скругления, много воздуха.
+   Значения берём из [data-theme='game'], а не хардкодим цвета. */
+
+.shell {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-app);
+  background-image: var(--bg-app-glow);
+  background-repeat: no-repeat;
+  overflow-x: hidden;
+}
+
+.header {
+  padding: var(--space-5) var(--space-6) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.headerInner {
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brandTitle {
+  display: block;
+  font-family: var(--font-game);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.brandSubtitle {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.navLink {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  box-shadow: 0 3px 0 var(--accent-soft-hover);
+  color: var(--text);
+  font-family: var(--font-game);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.navLink:hover {
+  color: var(--text);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.navLink:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-soft-hover);
+}
+
+.progress {
+  max-width: var(--layout-max);
+  margin: var(--space-4) auto 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.notice {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+}
+
+/* Гид в правом нижнем углу: не перекрывает контент (там padding у main)
+   и прячется на узких экранах, где места физически нет. */
+.mascotCorner {
+  position: fixed;
+  right: var(--space-6);
+  bottom: 0;
+  z-index: var(--z-base);
+  pointer-events: none;
+  opacity: 0.95;
+}
+
+@media (max-width: 900px) {
+  .mascotCorner {
+    display: none;
+  }
+
+  .header {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+
+  .navLink {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--fs-sm);
+  }
+}

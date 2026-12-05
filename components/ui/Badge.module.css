@@ -1,0 +1,106 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 22px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sm {
+  height: 18px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-2xs);
+}
+
+.lg {
+  height: 26px;
+  padding: 0 var(--space-5);
+  font-size: var(--fs-sm);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+/* Мягкий вариант — фон 8–14 % от тона: читается на любой теме и не спорит
+   с акцентом страницы. */
+.neutral {
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--border-accent);
+}
+
+.success {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+/* Твёрдый вариант — только для «главного» статуса карточки, не в каждой строке
+   таблицы: иначе акцент теряется. */
+.solid {
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+.solid.neutral {
+  background: var(--text-subtle);
+  color: var(--bg-app);
+}
+.solid.accent {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.solid.success {
+  background: var(--success);
+  color: var(--accent-contrast);
+}
+.solid.warning {
+  background: var(--warning);
+  color: #2b1c00;
+}
+.solid.danger {
+  background: var(--danger);
+  color: #2b0000;
+}
+.solid.info {
+  background: var(--info);
+  color: #001233;
+}
+
+:global([data-theme='game']) .badge {
+  height: 24px;
+  border-width: 2px;
+  font-weight: var(--fw-bold);
+}

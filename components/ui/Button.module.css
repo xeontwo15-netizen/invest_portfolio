@@ -1,0 +1,160 @@
+.button {
+  --btn-height: 40px;
+  --btn-padding-x: var(--space-6);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: var(--btn-height);
+  padding: 0 var(--btn-padding-x);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ------------------------------- Варианты -------------------------------- */
+.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--shadow-sm);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary:active:not(:disabled) {
+  background: var(--accent-press);
+}
+
+.secondary {
+  background: var(--bg-surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.danger {
+  background: transparent;
+  border-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+/* game: кнопка — «кнопка-игрушка» с толстой нижней тенью. */
+:global([data-theme='game']) .button {
+  --btn-height: 48px;
+  --btn-padding-x: var(--space-8);
+  border-radius: var(--radius-pill);
+  border-width: 2px;
+  font-weight: var(--fw-bold);
+}
+
+:global([data-theme='game']) .primary {
+  box-shadow: 0 4px 0 var(--accent-press);
+}
+
+:global([data-theme='game']) .primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--accent-press);
+  transform: translateY(3px);
+}
+
+/* --------------------------------- Размеры -------------------------------- */
+.sm {
+  --btn-height: 32px;
+  --btn-padding-x: var(--space-5);
+  font-size: var(--fs-sm);
+  border-radius: var(--radius-sm);
+}
+
+.lg {
+  --btn-height: 48px;
+  --btn-padding-x: var(--space-8);
+  font-size: var(--fs-lg);
+}
+
+.block {
+  width: 100%;
+}
+
+/* Иконки: слот фиксированного размера, чтобы кнопка не «прыгала» при
+   переключении иконки на спиннер загрузки. */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 640ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

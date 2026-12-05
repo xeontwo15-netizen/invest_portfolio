@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Мия радуется успеху">
+  <title>Мия — успех</title>
+
+  <ellipse cx="100" cy="205" rx="62" ry="9" fill="#F4D7E7" opacity="0.65" />
+
+  <!-- ноги: лёгкий прыжок -->
+  <rect x="86" y="170" width="11" height="26" rx="5.5" fill="#F9D8C0" />
+  <rect x="103" y="170" width="11" height="26" rx="5.5" fill="#F9D8C0" />
+  <ellipse cx="89" cy="200" rx="11" ry="6" fill="#2B2B33" transform="rotate(-8 89 200)" />
+  <ellipse cx="110" cy="200" rx="11" ry="6" fill="#2B2B33" transform="rotate(8 110 200)" />
+
+  <!-- корпус -->
+  <path d="M72 116 Q100 106 128 116 L136 174 Q100 182 64 174 Z" fill="#34405A" />
+  <path d="M92 112 L100 126 L108 112 L112 174 L88 174 Z" fill="#FFFFFF" />
+  <path d="M97 118 L103 118 L105 130 L100 136 L95 130 Z" fill="#3DDC97" />
+  <path d="M92 112 L100 128 L88 146 Z" fill="#455172" />
+  <path d="M108 112 L100 128 L112 146 Z" fill="#455172" />
+
+  <!-- обе руки вверх -->
+  <path d="M74 124 Q58 108 52 84" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
+  <path d="M126 124 Q142 108 148 84" stroke="#4A577A" stroke-width="12" stroke-linecap="round" fill="none" />
+  <circle cx="51" cy="80" r="9" fill="#F9D8C0" />
+  <circle cx="149" cy="80" r="9" fill="#F9D8C0" />
+
+  <!-- голова -->
+  <circle cx="100" cy="74" r="40" fill="#F9D8C0" />
+  <path d="M60 74 Q60 28 100 28 Q140 28 140 74 Q140 58 128 50 Q112 40 100 40 Q88 40 72 50 Q60 58 60 74 Z" fill="#6B4636" />
+  <circle cx="52" cy="56" r="12" fill="#6B4636" />
+  <circle cx="148" cy="56" r="12" fill="#6B4636" />
+  <path d="M82 44 Q100 36 118 44" stroke="#8A5C46" stroke-width="4" stroke-linecap="round" fill="none" />
+
+  <!-- счастливые зажмуренные глаза -->
+  <path d="M78 78 Q86 70 94 78" stroke="#2B2B33" stroke-width="3.2" stroke-linecap="round" fill="none" />
+  <path d="M106 78 Q114 70 122 78" stroke="#2B2B33" stroke-width="3.2" stroke-linecap="round" fill="none" />
+  <ellipse cx="74" cy="88" rx="8" ry="4.6" fill="#FFB3C1" opacity="0.85" />
+  <ellipse cx="126" cy="88" rx="8" ry="4.6" fill="#FFB3C1" opacity="0.85" />
+  <!-- широкая улыбка -->
+  <path d="M88 90 Q100 104 112 90" stroke="#8A4B3A" stroke-width="3" stroke-linecap="round" fill="#FFEDF3" />
+
+  <!-- звёзды и блёстки -->
+  <path d="M30 54 l3.4 8 8 1.2 -5.8 5.6 1.4 8 -7 -3.6 -7 3.6 1.4 -8 -5.8 -5.6 8 -1.2 Z" fill="#FFC857" />
+  <path d="M170 40 l2.8 6.6 6.6 1 -4.8 4.6 1.2 6.6 -5.8 -3 -5.8 3 1.2 -6.6 -4.8 -4.6 6.6 -1 Z" fill="#B39DFF" />
+  <path d="M164 120 l2.2 5.2 5.2 0.8 -3.8 3.6 0.9 5.2 -4.5 -2.4 -4.5 2.4 0.9 -5.2 -3.8 -3.6 5.2 -0.8 Z" fill="#3DDC97" />
+  <circle cx="34" cy="122" r="3.4" fill="#FFC857" />
+  <circle cx="26" cy="96" r="2.4" fill="#B39DFF" />
+</svg>

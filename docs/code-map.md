@@ -19,17 +19,18 @@
 
 | Файл | Ответственность |
 |---|---|
-| `app/layout.tsx` | корневой layout, метаданные, `globals.css` |
+| `app/layout.tsx` | корневой layout: метаданные, `globals.css` + `tokens.css`, обёртка `<ThemeProvider>`, `suppressHydrationWarning` на `<html>` |
 | `app/page.tsx` | `/` → редирект по роли из JWT (`child` → `/child`, остальные → `/dashboard`) |
-| `app/globals.css` | CSS-переменные (тёмная тема), базовые стили |
+| `app/globals.css` | базовые стили документа (фон из `--bg-app`, типографика, фокус, табулярные цифры); значения — только из токенов |
 | `app/(auth)/layout.tsx` | центрированный контейнер для экранов входа |
 | `app/(auth)/login/page.tsx` | заглушка формы входа; контракт: `signIn('credentials', { email, password, callbackUrl })` |
-| `app/(dashboard)/layout.tsx` | `requirePageUser()`, редирект `child` → `/child`, навигация дашборда |
+| `app/(dashboard)/layout.tsx` + `.module.css` | `requirePageUser()`, редирект `child` → `/child`, липкая шапка (бренд, навигация, пользователь, `ThemeSwitcher`) |
 | `app/(dashboard)/dashboard/page.tsx` | сводка: вызывает `getPortfolioSnapshot`, показывает счётчики (UI — TODO) |
 | `app/(dashboard)/dashboard/portfolios/page.tsx` | список портфелей (TODO: форма создания) |
 | `app/(dashboard)/dashboard/assets/page.tsx` | список активов с фильтрами (TODO) |
 | `app/(dashboard)/dashboard/cashflows/page.tsx` | календарь выплат (TODO) |
-| `app/(child)/layout.tsx` | `assertChildAccess(user, null)` → 403-редирект в `/dashboard?error=no_child_linked` |
+| `app/(dashboard)/dashboard/design/page.tsx` + `.module.css` | витрина дизайн-системы: компоненты, состояния, три темы, пять поз Мии |
+| `app/(child)/layout.tsx` + `.module.css` | `assertChildAccess(user, null)` → 403-редирект в `/dashboard?error=no_child_linked`; принудительная тема `game` на поддереве, прогресс «Путь инвестора», гид Мия в углу |
 | `app/(child)/child/page.tsx` | учебный обзор (TODO) |
 | `app/(child)/child/goals/page.tsx` | цели ребёнка (TODO) |
 
@@ -95,9 +96,20 @@
 
 | Путь | Ответственность |
 |---|---|
-| `components/ui/` | примитивы интерфейса (кнопки, карточки, таблицы, поля). Пока только README с контрактом |
-| `components/themes/` | токены оформления и `ThemeProvider` (тёмная/светлая), пока README |
-| `public/` | статика (иконки, шрифты) |
+| `components/themes/tokens.css` | примитивы (палитра, отступы 2…80 px, радиусы, типографика, тени, движение) и семантика трёх тем `[data-theme='dark'|'light'|'game']`; `dark` продублирован на `:root` для первого кадра |
+| `components/themes/ThemeProvider.tsx` | `next-themes`: `attribute="data-theme"`, ключ `invest-tracker-theme`, `enableSystem={false}`; экспортирует `THEMES`, `ThemeName`, `isThemeName` |
+| `components/themes/ThemeSwitcher.tsx` | сегментированный радиогрупп тем (стрелки ←/→), рендерит выбор после монтирования |
+| `components/ui/Card.tsx` | `Card` (variant, padding, interactive, as) + `CardHeader`/`CardBody`/`CardFooter` |
+| `components/ui/Button.tsx` | варианты primary/secondary/ghost/danger, размеры, `loading`, иконки, `block` |
+| `components/ui/Badge.tsx` | статус: tone (6), soft/solid, размеры, `dot`, `icon` |
+| `components/ui/ProgressBar.tsx` | прогресс 0…max, `indeterminate` без `value`, тона, `striped`, ARIA `progressbar` |
+| `components/ui/Table.tsx` | набор табличных компонентов, плотность, сортировка через `aria-sort`, `TableEmpty`, `TableLoadingRows` |
+| `components/ui/Skeleton.tsx` | плейсхолдеры загрузки (rect/text/title/circle) с повторением геометрии |
+| `components/ui/EmptyState.tsx` | пустое состояние: заголовок, описание, маскот, действие |
+| `components/ui/ErrorState.tsx` | ошибка: человеческое описание, машинный `code`, `details`, `retry`, `role="alert"` |
+| `components/ui/Mascot.tsx` | Мия: `MascotPose` (hello/explain/success/error/waiting), `MASCOT_POSES`, `POSES_ALT`, `next/image` |
+| `app/(dashboard)/dashboard/design/` | живая витрина дизайн-системы: все компоненты и три темы |
+| `public/mascot/` | пять SVG-поз Мии (канон и требования — [mascot.md](mascot.md)) |
 
 ## Что читать в каком порядке
 
@@ -106,3 +118,4 @@
 3. `lib/portfolio-metrics.ts` — как из данных получается «сколько у меня и сколько приносит».
 4. `app/api/assets/[id]/valuations/route.ts` — эталон тонкого роута.
 5. `app/(child)/layout.tsx` + `assertChildAccess` — как работает изоляция детского контура.
+6. `components/themes/tokens.css` — из чего собирается любой экран (см. [ui-kit.md](ui-kit.md)).

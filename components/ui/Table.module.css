@@ -1,0 +1,180 @@
+.wrapper {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  /* Тонкая рамка только при горизонтальном скролле — на узких экранах. */
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.caption {
+  text-align: left;
+  padding: 0 0 var(--space-4);
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.head {
+  --head-color: var(--text-subtle);
+}
+
+.headCell {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  height: 36px;
+  padding: var(--space-2) var(--table-cell-x);
+  background: var(--table-header-bg);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  color: var(--head-color);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.row {
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.row:hover {
+  background: var(--table-row-hover);
+}
+
+.row[data-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.row:last-child .cell {
+  border-bottom: 0;
+}
+
+.cell {
+  height: 40px;
+  padding: var(--table-cell-y) var(--table-cell-x);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  max-width: 320px;
+}
+
+/* Числа — моноширинно и вправо: иначе колонка сумм читается по одной цифре. */
+.numeric {
+  text-align: right;
+  font-family: var(--font-numeric);
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Заголовок-кнопка сортировки: вся площадь ячейки кликабельна. */
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.numeric .sortButton {
+  justify-content: flex-end;
+}
+
+.sortButton:hover {
+  color: var(--text);
+}
+
+.sortButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-xs);
+}
+
+.sortIcon {
+  font-size: 10px;
+  opacity: 0.35;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.sorted .sortIcon {
+  opacity: 1;
+  color: var(--accent);
+}
+
+/* Итоговая строка: тот же ритм, но визуально «итог», а не ещё одна запись. */
+.footCell {
+  padding: var(--space-4) var(--table-cell-x);
+  border-top: 1px solid var(--border-strong);
+  font-weight: var(--fw-semibold);
+  background: var(--bg-surface-2);
+}
+
+.footCell:first-child {
+  border-bottom-left-radius: var(--radius-md);
+}
+
+.footCell:last-child {
+  border-bottom-right-radius: var(--radius-md);
+}
+
+.empty {
+  padding: var(--space-11) var(--space-6);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Скелет строки: высота как у настоящей, чтобы таблица не прыгала. */
+.skeletonCell {
+  padding: var(--table-cell-y) var(--table-cell-x);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Плотная тема dashboard: 34px строка, как в CSFOLDER — больше строк на экран. */
+:global([data-density='compact']) .cell {
+  height: 34px;
+  font-size: var(--fs-sm);
+}
+
+:global([data-theme='game']) .headCell {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+}
+
+:global([data-theme='game']) .cell {
+  height: 48px;
+}
+
+:global([data-theme='game']) .row:hover {
+  background: var(--bg-hover);
+}

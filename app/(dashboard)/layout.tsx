@@ -1,8 +1,19 @@
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 
+import { ThemeSwitcher } from '@/components/themes/ThemeSwitcher';
 import { requirePageUser } from '@/lib/rbac';
+import { APP_NAME } from '@/lib/constants';
+import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
+
+const NAV = [
+  { href: '/dashboard', label: 'Обзор' },
+  { href: '/dashboard/portfolios', label: 'Портфели' },
+  { href: '/dashboard/assets', label: 'Активы' },
+  { href: '/dashboard/cashflows', label: 'Доходы' },
+] as const;
 
 /**
  * Взрослый контур. Двойная защита:
@@ -15,18 +26,35 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (user.role === 'child') redirect('/child');
 
   return (
-    <div>
-      <header>
-        <nav aria-label="Основная навигация">
-          <a href="/dashboard">Обзор</a> · <a href="/dashboard/portfolios">Портфели</a> ·{' '}
-          <a href="/dashboard/assets">Активы</a> · <a href="/dashboard/cashflows">Доходы</a>
-        </nav>
-        <p className="muted">
-          {user.email} · роль: {user.role}
-        </p>
-        <hr />
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Link href="/dashboard" className={styles.brand}>
+            <span className={styles.brandMark} aria-hidden>
+              Σ
+            </span>
+            <span>{APP_NAME}</span>
+          </Link>
+
+          <nav aria-label="Основная навигация" className={styles.nav}>
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href} className={styles.navLink}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className={styles.actions}>
+            <span className={styles.user} title={user.email}>
+              {user.email}
+              <span className={styles.role}>{user.role}</span>
+            </span>
+            <ThemeSwitcher size="sm" />
+          </div>
+        </div>
       </header>
-      <main>{children}</main>
+
+      <main className={styles.main}>{children}</main>
     </div>
   );
 }

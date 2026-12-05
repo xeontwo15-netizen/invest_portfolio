@@ -1,0 +1,128 @@
+/* Витрина дизайн-системы. Стили локальные и намеренно простые:
+   страница не должна задавать общий ритм приложения. */
+
+.page {
+  display: grid;
+  gap: var(--space-10);
+  padding-bottom: var(--space-12);
+}
+
+.intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  font-size: var(--fs-3xl);
+  margin-bottom: var(--space-2);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.sectionTitle {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.display {
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--lh-tight);
+  margin-bottom: var(--space-3);
+}
+
+.h2 {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  margin-bottom: var(--space-2);
+}
+
+.money {
+  margin-top: var(--space-4);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.delta {
+  margin-left: var(--space-2);
+  font-size: var(--fs-md);
+  color: var(--success);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.stackTight {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+.spaced {
+  margin-top: var(--space-3);
+}
+
+.ticker {
+  display: block;
+  font-weight: var(--fw-semibold);
+}
+
+.sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.mascotGrid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.mascotFigure {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+/* Витрина детской темы: поддерево принудительно в game, чтобы взрослый
+   пользователь мог посмотреть оформление, не заходя в детский контур. */
+.gamePreview {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-app);
+  background-image: var(--bg-app-glow);
+  border: 1px solid var(--border);
+}
