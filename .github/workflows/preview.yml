@@ -71,7 +71,15 @@ jobs:
 
       - name: Migrate and seed
         run: |
-          npx prisma migrate deploy
+          # Ошибка Prisma печатается и в лог, и аннотацией к запуску: длинный лог
+          # в интерфейсе Actions свёрстан так, что хвост легко потерять.
+          if ! npx prisma migrate deploy > migrate.log 2>&1; then
+            cat migrate.log
+            detail=$(tail -c 700 migrate.log | tr '\n' ' ')
+            echo "::error title=prisma migrate deploy failed::${detail}"
+            exit 1
+          fi
+          cat migrate.log
           npm run db:seed
 
       - name: Build
