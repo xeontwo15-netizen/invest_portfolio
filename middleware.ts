@@ -58,5 +58,8 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/child/:path*', '/admin/:path*'],
+  // /asset/** — карточка актива. Живёт вне /dashboard, потому что это
+  // самостоятельная сущность, на которую ссылаются из писем и календаря;
+  // но защищать её обязан тот же JWT-фильтр.
+  matcher: ['/dashboard/:path*', '/child/:path*', '/admin/:path*', '/asset/:path*'],
 };

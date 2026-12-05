@@ -2,8 +2,17 @@ import { createAlorAdapter } from '@/lib/brokers/adapters/alor';
 import { createBcsAdapter } from '@/lib/brokers/adapters/bcs';
 import { createFinamAdapter } from '@/lib/brokers/adapters/finam';
 import { createTinkoffAdapter } from '@/lib/brokers/adapters/tinkoff';
+import { BROKERS, brokerMeta, PARSER_BROKERS, type BrokerMeta } from '@/lib/brokers/catalog';
 import { BrokerError } from '@/lib/brokers/errors';
 import type { AdapterOptions, BrokerAdapter, BrokerKind } from '@/lib/brokers/types';
+
+/**
+ * Справочник брокеров живёт в lib/brokers/catalog.ts (без Node-зависимостей,
+ * его безопасно импортировать в клиентские компоненты). Здесь он только
+ * переиспользуется, чтобы подпись брокера не разъехалась между UI и API.
+ */
+export { BROKERS, brokerMeta, PARSER_BROKERS };
+export type { BrokerMeta };
 
 /**
  * Реестр адаптеров: единственное место, где название брокера превращается в
@@ -24,68 +33,6 @@ const API_FACTORIES: Partial<Record<BrokerKind, AdapterFactory>> = {
   finam: createFinamAdapter,
   bcs: createBcsAdapter,
 };
-
-/** Брокеры, для которых единственный путь — загрузка отчёта. */
-export const PARSER_BROKERS: readonly BrokerKind[] = ['sber', 'vtb', 'alfa'];
-
-export type BrokerMeta = {
-  kind: BrokerKind;
-  /** Подпись для UI и документации. */
-  label: string;
-  integration: 'api' | 'parser' | 'none';
-  /** Ограничения/риски, которые важно знать до подключения. */
-  notes: string;
-};
-
-export const BROKERS: readonly BrokerMeta[] = [
-  {
-    kind: 'alor',
-    label: 'ALOR (OpenAPI)',
-    integration: 'api',
-    notes: 'REST + WebSocket, тестовый контур apidev.alor.ru. Нужен refresh-токен из ЛК ALOR.',
-  },
-  {
-    kind: 'tinkoff',
-    label: 'Т-Инвестиции (T-Invest API)',
-    integration: 'api',
-    notes: 'gRPC/REST, известны обрывы соединения: 3 ретрая, таймаут 10 с, фолбэк на кеш.',
-  },
-  {
-    kind: 'finam',
-    label: 'Финам (Trade API)',
-    integration: 'api',
-    notes: 'gRPC/REST/WS, API молодой — возможны перебои и смена контракта ответов.',
-  },
-  {
-    kind: 'bcs',
-    label: 'БКС (Trade API)',
-    integration: 'api',
-    notes: 'Переходный период: BFF-сервисы, часть методов может отвечать 501. Лимиты — по WebSocket.',
-  },
-  {
-    kind: 'sber',
-    label: 'Сбер Инвестиции (отчёт)',
-    integration: 'parser',
-    notes: 'Публичного веб-API нет. Парсим HTML/Excel-отчёт из ЛК с согласия клиента.',
-  },
-  {
-    kind: 'vtb',
-    label: 'ВТБ Мои Инвестиции (отчёт)',
-    integration: 'parser',
-    notes: 'CSV/Excel-выгрузка из ЛК. Кодировка часто windows-1251, разделитель ";".',
-  },
-  {
-    kind: 'alfa',
-    label: 'Альфа-Инвестиции (отчёт)',
-    integration: 'parser',
-    notes: 'AlfaDirect API — legacy и не для веба. Парсим Excel/HTML-отчёт из ЛК.',
-  },
-  { kind: 'other', label: 'Другой брокер', integration: 'none', notes: 'Заводится вручную или через импорт файла.' },
-];
-
-export function brokerMeta(kind: BrokerKind): BrokerMeta {
-  return BROKERS.find((broker) => broker.kind === kind) ?? BROKERS[BROKERS.length - 1]!;
-}
 
 export function isApiBroker(kind: BrokerKind): boolean {
   return Boolean(API_FACTORIES[kind]);

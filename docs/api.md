@@ -256,6 +256,57 @@ ISO-дата), `page`, `limit`. Сортировка `dateExpected desc`.
 Коды: `413` — файл больше 10 МБ, `415` — не multipart, `422` — файл не разобран
 (`parse`), `400` — некорректный `broker`.
 
+#### `POST /api/brokers/reports/import`
+
+Тот же `multipart/form-data`, что у `/preview`, плюс необязательный `portfolioId`.
+Разбирает файл и **пишет** нормализованные данные в портфель.
+
+```json
+{
+  "data": {
+    "portfolioId": "…", "broker": "vtb", "format": "csv",
+    "created": { "assets": 12, "valuations": 12, "cashflows": 96 },
+    "updated": { "assets": 2 },
+    "errors": [{ "row": 0, "message": "Актив «…»: валюта USDT не поддерживается" }],
+    "errorsTruncated": false,
+    "skippedCashflows": []
+  }
+}
+```
+
+Идемпотентность: актив ищется по имени или `metadata.externalId`, оценка —
+upsert по уникальному `(assetId, date, source='import')`, выплата — по
+`(assetId, type, dateExpected, amount)`. Повторная загрузка того же файла не
+создаёт дублей. Успешный импорт сбрасывает кеш агрегатов (`revalidateTag('dashboard')`).
+
+Коды: `201` — импорт выполнен (возможно частично), `409 no_portfolio` — некуда
+писать, `413/415/422` — как у `/preview`, `500 import_failed` — прерывание записи
+(часть строк уже записана; повтор безопасен).
+
+### Детские аккаунты
+
+Только `parent` и `admin`. Пароль ребёнка хешируется bcrypt и никогда не
+возвращается.
+
+#### `GET /api/child-accounts`
+
+`{ "data": { "items": [{ "id", "name", "email", "createdAt" }] } }`
+
+#### `POST /api/child-accounts`
+
+```json
+{ "name": "Аня", "email": "anya@example.com", "password": "…8+ символов…" }
+```
+
+`201` + созданный аккаунт. Создаётся пользователь с `role: "child"` и
+`parentId` текущего родителя — это единственная дверь в детский контур.
+`409 email_taken` — email уже занят.
+
+#### `DELETE /api/child-accounts?id=…`
+
+Отвязывает ребёнка (`parentId = null`), а не удаляет: история ребёнка остаётся,
+родитель теряет доступ к детскому режиму этого аккаунта.
+
 ### Зарезервировано (не реализовано)
 
 `POST /api/imports` (загрузка отчёта через presigned URL в Object Storage),

@@ -96,6 +96,7 @@ export function TableHeaderCell({
   width,
   colSpan,
   title,
+  className,
 }: {
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
@@ -105,6 +106,7 @@ export function TableHeaderCell({
   width?: number | string;
   colSpan?: number;
   title?: string;
+  className?: string;
 }) {
   const ariaSort = sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : sortable ? 'none' : undefined;
 
@@ -120,6 +122,7 @@ export function TableHeaderCell({
         align === 'right' ? styles.numeric : '',
         align === 'center' ? styles.center : '',
         sorted ? styles.sorted : '',
+        className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -146,6 +149,7 @@ export function TableCell({
   colSpan,
   rowSpan,
   title,
+  className,
 }: {
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
@@ -154,6 +158,7 @@ export function TableCell({
   colSpan?: number;
   rowSpan?: number;
   title?: string;
+  className?: string;
 }) {
   return (
     <td
@@ -166,6 +171,7 @@ export function TableCell({
         align === 'center' ? styles.center : '',
         muted ? styles.muted : '',
         nowrap ? styles.nowrap : '',
+        className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -183,10 +189,12 @@ export function TableFootCell({
   children,
   align = 'left',
   colSpan,
+  className,
 }: {
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
   colSpan?: number;
+  className?: string;
 }) {
   return (
     <td
@@ -195,6 +203,7 @@ export function TableFootCell({
         styles.footCell,
         align === 'right' ? styles.numeric : '',
         align === 'center' ? styles.center : '',
+        className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}

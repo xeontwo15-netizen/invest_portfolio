@@ -1,0 +1,210 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardBody, CardHeader } from '@/components/ui/Card';
+import { ThemeSwitcher } from '@/components/themes/ThemeSwitcher';
+import { formatDate } from '@/lib/format';
+import styles from './SettingsPanel.module.css';
+
+/**
+ * Настройки: тема, детские аккаунты, тариф.
+ *
+ * Клиентский компонент, потому что здесь живут формы и мгновенное переключение
+ * темы (next-themes меняет data-theme без перезагрузки — ровно то, что просит
+ * приёмка). Данные списка детей приходят с сервера, после создания список
+ * обновляется через router.refresh().
+ */
+
+export type ChildAccount = { id: string; name: string | null; email: string; createdAt: string };
+
+type Feedback = { kind: 'ok' | 'error'; text: string } | null;
+
+export function SettingsPanel({
+  children,
+  canManageChildren,
+  tariff,
+}: {
+  children: ChildAccount[];
+  canManageChildren: boolean;
+  tariff: { name: string; price: string; features: string[]; current: boolean; available: boolean }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [formOpen, setFormOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  async function handleCreate(formData: FormData) {
+    setBusy(true);
+    setFeedback(null);
+    const payload = {
+      name: String(formData.get('name') ?? ''),
+      email: String(formData.get('email') ?? ''),
+      password: String(formData.get('password') ?? ''),
+    };
+    try {
+      const response = await fetch('/api/child-accounts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = (await response.json()) as { error?: { message: string } };
+      if (!response.ok) {
+        setFeedback({ kind: 'error', text: result.error?.message ?? 'Не удалось создать аккаунт' });
+        return;
+      }
+      setFeedback({ kind: 'ok', text: 'Аккаунт создан. Отдайте ребёнку email и пароль — вход через обычную страницу входа.' });
+      setFormOpen(false);
+      startTransition(() => router.refresh());
+    } catch {
+      setFeedback({ kind: 'error', text: 'Сеть недоступна — аккаунт не создан' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUnlink(id: string) {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const response = await fetch(`/api/child-accounts?id=${id}`, { method: 'DELETE' });
+      const result = (await response.json()) as { error?: { message: string } };
+      if (!response.ok) {
+        setFeedback({ kind: 'error', text: result.error?.message ?? 'Не удалось отвязать аккаунт' });
+        return;
+      }
+      setFeedback({ kind: 'ok', text: 'Доступ к детскому режиму закрыт, история ребёнка сохранена.' });
+      startTransition(() => router.refresh());
+    } catch {
+      setFeedback({ kind: 'error', text: 'Сеть недоступна — изменения не применены' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={styles.wrap}>
+      <Card>
+        <CardHeader title="Оформление" subtitle="Тема применяется мгновенно, без перезагрузки страницы" />
+        <CardBody>
+          <ThemeSwitcher size="md" showLabels />
+          <p className={styles.hint}>
+            Детский режим всегда игровой: тема game включается на детских страницах автоматически и не зависит от
+            взрослого выбора.
+          </p>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Детский аккаунт"
+          subtitle={canManageChildren ? 'Ребёнок видит только игрушечный портфель и квизы' : 'Управлять может только родитель'}
+          action={
+            canManageChildren ? (
+              <Button variant="secondary" size="sm" onClick={() => setFormOpen((value) => !value)}>
+                {formOpen ? 'Свернуть' : 'Добавить ребёнка'}
+              </Button>
+            ) : (
+              <Badge tone="neutral" size="sm">
+                нет доступа
+              </Badge>
+            )
+          }
+        />
+        <CardBody>
+          {children.length === 0 ? (
+            <p className={styles.empty}>
+              Детский аккаунт ещё не создан. Ребёнок не увидит реальные суммы и счета — только демо-портфель, копилку и
+              квиз.
+            </p>
+          ) : (
+            <ul className={styles.childList}>
+              {children.map((child) => (
+                <li key={child.id} className={styles.childRow}>
+                  <div>
+                    <strong>{child.name ?? 'Без имени'}</strong>
+                    <span className={styles.childEmail}>{child.email}</span>
+                    <span className={styles.childMeta}>добавлен {formatDate(child.createdAt)}</span>
+                  </div>
+                  {canManageChildren ? (
+                    <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleUnlink(child.id)}>
+                      Отключить доступ
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {formOpen && canManageChildren ? (
+            <form
+              className={styles.form}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleCreate(new FormData(event.currentTarget));
+              }}
+            >
+              <label className={styles.field}>
+                <span>Имя ребёнка</span>
+                <input name="name" type="text" required maxLength={60} className={styles.input} />
+              </label>
+              <label className={styles.field}>
+                <span>Email для входа</span>
+                <input name="email" type="email" required autoComplete="off" className={styles.input} />
+              </label>
+              <label className={styles.field}>
+                <span>Пароль (от 8 символов)</span>
+                <input name="password" type="password" required minLength={8} autoComplete="new-password" className={styles.input} />
+              </label>
+              <div className={styles.formActions}>
+                <Button type="submit" variant="primary" size="sm" loading={busy} loadingText="Создаём…">
+                  Создать
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
+          {feedback ? (
+            <p className={feedback.kind === 'ok' ? styles.feedbackOk : styles.feedbackError} role="status">
+              {feedback.text}
+            </p>
+          ) : null}
+        </CardBody>
+      </Card>
+
+      <Card padding="none">
+        <CardHeader title="Тариф" subtitle="В MVP всё бесплатно: платёжный контур подключается отдельным этапом" />
+        <CardBody className={styles.tariffs}>
+          {tariff.map((plan) => (
+            <div key={plan.name} className={plan.current ? styles.tariffCurrent : styles.tariff}>
+              <div className={styles.tariffHead}>
+                <strong>{plan.name}</strong>
+                {plan.current ? (
+                  <Badge tone="success" size="sm">
+                    текущий
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral" size="sm">
+                    скоро
+                  </Badge>
+                )}
+              </div>
+              <p className={styles.tariffPrice}>{plan.price}</p>
+              <ul className={styles.tariffFeatures}>
+                {plan.features.map((feature) => (
+                  <li key={feature}>{feature}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </CardBody>
+      </Card>
+
+      {pending ? <p className={styles.hint}>Обновляем данные…</p> : null}
+    </div>
+  );
+}

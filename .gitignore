@@ -34,3 +34,6 @@ prisma/migrations/dev.db*
 .pnpm-store/
 .tmp-store/
 .pnpm-store
+
+.preview/
+

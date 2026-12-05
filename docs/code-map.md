@@ -25,13 +25,18 @@
 | `app/(auth)/layout.tsx` | центрированный контейнер для экранов входа |
 | `app/(auth)/login/page.tsx` | заглушка формы входа; контракт: `signIn('credentials', { email, password, callbackUrl })` |
 | `app/(dashboard)/layout.tsx` + `.module.css` | `requirePageUser()`, редирект `child` → `/child`, липкая шапка (бренд, навигация, пользователь, `ThemeSwitcher`) |
-| `app/(dashboard)/dashboard/page.tsx` | сводка: вызывает `getPortfolioSnapshot`, показывает счётчики (UI — TODO) |
+| `app/(dashboard)/dashboard/page.tsx` + `loading.tsx`/`error.tsx` | портфель: `loadDashboardScreen` → состояния ready/empty/stale/no-portfolio; скелетоны, баннер «данные на вчера» |
 | `app/(dashboard)/dashboard/portfolios/page.tsx` | список портфелей (TODO: форма создания) |
 | `app/(dashboard)/dashboard/assets/page.tsx` | список активов с фильтрами (TODO) |
-| `app/(dashboard)/dashboard/cashflows/page.tsx` | календарь выплат (TODO) |
+| `app/(dashboard)/dashboard/cashflows/page.tsx` | простой список выплат (полный календарь — на `/dashboard/calendar`) |
+| `app/(dashboard)/dashboard/calendar/page.tsx` + `.module.css` | календарь дивидендов: `?year=&month=`, `loadCalendar`, месяц/список на клиенте |
+| `app/(dashboard)/dashboard/import/page.tsx` + `.module.css` | импорт отчёта: `ImportWizard` + подсказки по форматам брокеров |
+| `app/(dashboard)/dashboard/brokers/page.tsx` + `.module.css` | подключения: сервер читает безопасные поля, клиент `BrokerConnections` |
+| `app/(dashboard)/dashboard/settings/page.tsx` + `.module.css` | настройки: темы, детский аккаунт, тариф |
 | `app/(dashboard)/dashboard/design/page.tsx` + `.module.css` | витрина дизайн-системы: компоненты, состояния, три темы, пять поз Мии |
+| `app/asset/[id]/page.tsx` + `loading.tsx`/`error.tsx`/`not-found.tsx` | карточка актива: график оценок, выплаты, доходность, комиссии; `assertAssetAccess` → `notFound()` |
 | `app/(child)/layout.tsx` + `.module.css` | `assertChildAccess(user, null)` → 403-редирект в `/dashboard?error=no_child_linked`; принудительная тема `game` на поддереве, прогресс «Путь инвестора», гид Мия в углу |
-| `app/(child)/child/page.tsx` | учебный обзор (TODO) |
+| `app/(child)/child/page.tsx` + `.module.css` | детский режим: копилка, вклад, демо-портфель, квиз, маскот |
 | `app/(child)/child/goals/page.tsx` | цели ребёнка (TODO) |
 
 ## `app/api/` — REST
@@ -52,6 +57,8 @@
 | `app/api/brokers/[broker]/portfolio/route.ts` | `GET` портфель через адаптер + кеш «данные на вчера» |
 | `app/api/brokers/[broker]/operations/route.ts` | `GET` операции за окно `from`/`to` (по умолчанию 90 дней) |
 | `app/api/brokers/reports/preview/route.ts` | `POST` multipart-разбор отчёта (≤10 МБ) с предпросмотром и правкой маппинга; `GET` подсказка о ролях колонок |
+| `app/api/brokers/reports/import/route.ts` | `POST` запись разобранного отчёта в портфель: идемпотентно, без дублей, `revalidateTag('dashboard')` |
+| `app/api/child-accounts/route.ts` | `GET` дети родителя, `POST` создание детского аккаунта (bcrypt), `DELETE` отвязка `parentId`, а не удаление |
 
 ## `lib/` — домен и инфраструктура
 
@@ -77,6 +84,14 @@
 | `lib/brokers/route-helpers.ts` | обвязка роутов: роль, контекст адаптера, `unwrapping` результата | `adapterContext`, `brokerResponse` |
 | `lib/brokers/adapters/{alor,tinkoff,finam,bcs}.ts` | API-адаптеры брокеров (особенности — [brokers.md](brokers.md)) | `create*Adapter` |
 | `lib/brokers/parsers/*` | разбор CSV/Excel/HTML: формат, кодировка, схемы колонок, построчные ошибки | `parseReport`, `detectSchema` |
+| `lib/brokers/catalog.ts` | клиент-безопасный каталог брокеров (без адаптеров и Node-зависимостей) | `BROKERS`, `brokerMeta`, `API_BROKERS`, `PARSER_BROKERS` |
+| `lib/format.ts` | форматирование чисел, денег, процентов, дат и склонений для всего UI | `formatMoney`, `formatPercent`, `formatDate`, `plural` |
+| `lib/labels.ts` | русские подписи enum-значений (тип, статус, повторяемость, единица) | `ASSET_TYPE_LABEL`, `CASHFLOW_STATUS_LABEL`, `labelOf` |
+| `lib/screens/freshness.ts` | последний удачный снимок агрегата в памяти процесса — источник «данных на вчера» | `rememberSnapshot`, `recallSnapshot` |
+| `lib/screens/dashboard.ts` | данные главного экрана: активы, итоги, доход за 12 мес., ближайшая выплата, кеш `unstable_cache` 60 c/тег `dashboard` | `loadDashboardScreen`, `readDashboard` |
+| `lib/screens/asset.ts` | данные карточки актива: метрики, точки графика, выплаты, комиссии, доходность | `loadAssetDetail` |
+| `lib/screens/calendar.ts` | календарь: выплаты месяца, итоги, годовая полоса, ближайшие 6 | `loadCalendar` |
+| `lib/screens/child.ts` | демо-данные детского режима (копилка, вклад, портфель, квиз) — без реальных денег | `loadChildScreen` |
 
 ## `prisma/`
 
@@ -109,6 +124,15 @@
 | `components/ui/ErrorState.tsx` | ошибка: человеческое описание, машинный `code`, `details`, `retry`, `role="alert"` |
 | `components/ui/Mascot.tsx` | Мия: `MascotPose` (hello/explain/success/error/waiting), `MASCOT_POSES`, `POSES_ALT`, `next/image` |
 | `app/(dashboard)/dashboard/design/` | живая витрина дизайн-системы: все компоненты и три темы |
+| `components/screens/PortfolioTable.tsx` | таблица портфеля: стоимость, доходность, выплаты; колонки скрываются на ≤1023/≤639 px |
+| `components/screens/StatCard.tsx` | крупная метрика с подсказкой и тоном (стоимость, доход, следующая выплата) |
+| `components/screens/ValuationChart.tsx` | график оценок на серверном SVG (без клиентского JS), подписи min/max и дельта |
+| `components/screens/CalendarView.tsx` | календарь выплат: месяц/список, годовая полоса, «скоро» (клиент) |
+| `components/screens/ImportWizard.tsx` | drag-and-drop, предпросмотр, правка маппинга, построчные ошибки, импорт (клиент) |
+| `components/screens/BrokerConnections.tsx` | карточки брокеров: токен для API, ссылка на импорт для парсеров (клиент) |
+| `components/screens/Quiz.tsx` | квиз детского режима с мгновенной проверкой и объяснением (клиент) |
+| `components/screens/SettingsPanel.tsx` | темы, управление детским аккаунтом, тариф (клиент) |
+| `components/screens/RefreshButton.tsx` | «Обновить» через `router.refresh()` |
 | `public/mascot/` | пять SVG-поз Мии (канон и требования — [mascot.md](mascot.md)) |
 
 ## Что читать в каком порядке
@@ -119,3 +143,4 @@
 4. `app/api/assets/[id]/valuations/route.ts` — эталон тонкого роута.
 5. `app/(child)/layout.tsx` + `assertChildAccess` — как работает изоляция детского контура.
 6. `components/themes/tokens.css` — из чего собирается любой экран (см. [ui-kit.md](ui-kit.md)).
+7. `lib/screens/dashboard.ts` + `app/(dashboard)/dashboard/page.tsx` — эталон «сервер собирает данные, клиент только интерактив» (см. [screens.md](screens.md)).

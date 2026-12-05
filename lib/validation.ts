@@ -163,3 +163,12 @@ export const reportPreviewSchema = z.object({
 
 export type CreateBrokerConnectionInput = z.infer<typeof createBrokerConnectionSchema>;
 
+
+/** Создание детского аккаунта родителем (детский режим). */
+export const createChildAccountSchema = z.object({
+  name: z.string().trim().min(1, 'Имя обязательно').max(60),
+  email: z.string().trim().toLowerCase().email('Нужен корректный email'),
+  password: z.string().min(8, 'Пароль не короче 8 символов').max(72),
+});
+
+export type CreateChildAccountInput = z.infer<typeof createChildAccountSchema>;

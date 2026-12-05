@@ -1,0 +1,85 @@
+.table {
+  min-width: 640px;
+}
+
+.assetCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.assetLink {
+  font-weight: var(--fw-medium);
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+.assetLink:hover {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.metaText {
+  font-size: var(--fs-2xs);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+}
+
+.returnCell {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.up {
+  color: var(--success);
+}
+
+.down {
+  color: var(--danger);
+}
+
+.neutral {
+  color: var(--text-subtle);
+}
+
+/* --- Мобильная вёрстка: три брейкпоинта ---
+   lg ≥ 1024 — всё видно;
+   md 640–1023 — прячем «Кол-во» (есть в карточке актива);
+   sm < 640 — оставляем «Актив / Стоимость / Доходность». */
+
+@media (max-width: 1023px) {
+  .colQty {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .colIncome,
+  .colPlan {
+    display: none;
+  }
+
+  .table {
+    min-width: 0;
+  }
+
+  .metaText {
+    display: none;
+  }
+}

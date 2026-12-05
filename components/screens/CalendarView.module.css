@@ -1,0 +1,401 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.viewSwitch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-2);
+}
+
+.viewButton {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.viewButton[aria-pressed='true'] {
+  background: var(--bg-surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.navButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+}
+
+.navButton:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.navToday {
+  padding: 0 var(--space-2);
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+}
+
+.navToday:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.totals {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.totalLabel {
+  margin: 0 0 2px;
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-subtle);
+}
+
+.totalValue {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--success);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalValueMuted {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressBox {
+  flex: 1 1 220px;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekday {
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-subtle);
+  padding: 0 0 var(--space-1);
+}
+
+.emptyCell {
+  min-height: 84px;
+}
+
+.day {
+  min-height: 84px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dayNumber {
+  font-size: var(--fs-2xs);
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chipReceived,
+.chipPlanned {
+  font-size: var(--fs-2xs);
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.chipReceived {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.chipPlanned {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chipMore {
+  font-size: var(--fs-2xs);
+  color: var(--text-subtle);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.listRow {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.listRow:last-child {
+  border-bottom: 0;
+}
+
+.listDate {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.listMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.listAsset {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listAsset:hover {
+  color: var(--accent);
+}
+
+.listType {
+  font-size: var(--fs-2xs);
+  color: var(--text-subtle);
+}
+
+.listAmount,
+.listAmountMuted {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.listAmount {
+  color: var(--success);
+}
+
+.listAmountMuted {
+  color: var(--text-muted);
+}
+
+.bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.yearStrip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.yearItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.yearBarTrack {
+  width: 100%;
+  height: 96px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.yearBarPlanned {
+  width: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: 4px;
+}
+
+.yearBarReceived {
+  width: 100%;
+  background: var(--success);
+}
+
+.yearLabel {
+  font-size: var(--fs-2xs);
+  color: var(--text-subtle);
+  text-transform: capitalize;
+}
+
+.yearValue {
+  font-size: 10px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.upcoming {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.upcoming li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+
+.upcomingDate {
+  color: var(--text-subtle);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.upcomingName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.upcomingAmount {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mutedText {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+@media (max-width: 1023px) {
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .grid {
+    gap: 3px;
+  }
+
+  .day {
+    min-height: 62px;
+    padding: 2px 3px;
+  }
+
+  .chipReceived,
+  .chipPlanned {
+    font-size: 9px;
+    padding: 0 2px;
+  }
+
+  .listRow {
+    grid-template-columns: 70px minmax(0, 1fr) auto;
+  }
+
+  .listRow :global(span:last-child) {
+    grid-column: 2 / -1;
+  }
+
+  .totals {
+    gap: var(--space-4);
+  }
+
+  .yearBarTrack {
+    height: 64px;
+  }
+}

@@ -13,6 +13,10 @@ const NAV = [
   { href: '/dashboard/portfolios', label: 'Портфели' },
   { href: '/dashboard/assets', label: 'Активы' },
   { href: '/dashboard/cashflows', label: 'Доходы' },
+  { href: '/dashboard/calendar', label: 'Календарь' },
+  { href: '/dashboard/import', label: 'Импорт' },
+  { href: '/dashboard/brokers', label: 'Брокеры' },
+  { href: '/dashboard/settings', label: 'Настройки' },
 ] as const;
 
 /**
