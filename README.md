@@ -160,9 +160,13 @@ lib/brokers/adapters/*  lib/brokers/parsers/*  lib/brokers/cache.ts
 components/themes/tokens.css         токены + три темы (единственный источник значений)
 components/themes/ThemeProvider.tsx  next-themes: data-theme
 components/themes/ThemeSwitcher.tsx  переключатель тем (взрослый контур)
+components/layout/*                  Sidebar, Header, MobileNav, Breadcrumbs, ChildNav
 components/ui/*                      Card, Button, Badge, ProgressBar, Table,
-                                     Skeleton, EmptyState, ErrorState, Mascot
+                                     Skeleton, EmptyState, ErrorState, Mascot,
+                                     Input, Select, Tabs, Dialog, Sheet, Toast, Tooltip
+lib/nav.ts                           единственный список адресов навигации
 app/(dashboard)/dashboard/design/    живая витрина всех компонентов и тем
+app/ui-kit/                          витрина примитивов и доменных компонентов
 public/mascot/mia-*.svg              Мия: 5 поз (hello, explain, success, error, waiting)
 ```
 

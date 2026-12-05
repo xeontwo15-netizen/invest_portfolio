@@ -236,3 +236,21 @@
 | `components/brokers/BrokerCard.tsx` | карточка брокера: API-токен или отчёт-парсер |
 | `components/child/MascotGuide.tsx` | маскот + реплика (пузырь), три размера |
 | `public/mascot/placeholder.png` | заглушка маскота для `MascotGuide` по умолчанию |
+### Навигация и оболочка (третий этап)
+
+| Файл | Ответственность |
+|---|---|
+| `lib/nav.ts` | `ADULT_NAV`, `ADULT_FOOTER_NAV`, `CHILD_NAV`, `isActiveHref()`, `breadcrumbsFor()` — единственный список адресов и подписей |
+| `components/layout/Sidebar.tsx` | постоянный сайдбар ≥1024 px: бренд, разделы, детский режим, тема, профиль |
+| `components/layout/Header.tsx` | шапка: крошки, название портфеля, индикатор синхронизации, «Обновить» (`router.refresh`) |
+| `components/layout/MobileNav.tsx` | hamburger → `Sheet` с теми же ссылками, темой и профилем |
+| `components/layout/Breadcrumbs.tsx` | крошки по `usePathname`, хвост для `/asset/[id]` через `trail` |
+| `components/layout/ChildNav.tsx` | детская навигация «таблетками» (min-height 44 px, `aria-current`) |
+| `components/layout/NavIcons.tsx` | девять инлайн-иконок 20×20 без внешнего пакета |
+| `app/(dashboard)/layout.tsx` | оболочка взрослого контура: сайдбар + шапка + `<main>` |
+| `app/(auth)/layout.tsx` | центрированная карточка входа без навигации |
+| `app/(dashboard)/dashboard/not-found.tsx` | 404 внутри рабочей области (оболочка остаётся) |
+| `app/(dashboard)/dashboard/brokers/{loading,error,not-found}.tsx` | состояния раздела брокеров |
+
+Правило: адрес попадает в `lib/nav.ts` только вместе с `page.tsx`. Динамических
+`href` в конфиге нет — `/asset/[id]` не в навигации, он открывается из таблицы.

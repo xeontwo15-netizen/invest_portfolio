@@ -1,64 +1,79 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 
-import { ThemeSwitcher } from '@/components/themes/ThemeSwitcher';
+import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/rbac';
-import { APP_NAME } from '@/lib/constants';
+
 import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
 
-const NAV = [
-  { href: '/dashboard', label: 'Обзор' },
-  { href: '/dashboard/portfolios', label: 'Портфели' },
-  { href: '/dashboard/assets', label: 'Активы' },
-  { href: '/dashboard/cashflows', label: 'Доходы' },
-  { href: '/dashboard/calendar', label: 'Календарь' },
-  { href: '/dashboard/import', label: 'Импорт' },
-  { href: '/dashboard/brokers', label: 'Брокеры' },
-  { href: '/dashboard/settings', label: 'Настройки' },
-] as const;
+/**
+ * Данные шапки: название портфеля, детский аккаунт, последняя синхронизация.
+ *
+ * Всё в try/catch: если база недоступна, оболочка обязана отрисоваться
+ * (пустой портфель и «ручное обновление») — падать должна страница, а не
+ * навигация. Тяжёлых агрегатов здесь нет: три запроса с limit 1.
+ */
+async function loadShellFacts(userId: string) {
+  try {
+    const [portfolio, child, connection] = await Promise.all([
+      prisma.portfolio.findFirst({
+        where: { userId },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+        select: { id: true, name: true },
+      }),
+      prisma.user.findFirst({
+        where: { parentId: userId, role: 'child' },
+        select: { id: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.brokerConnection.findFirst({
+        where: { userId, lastSyncedAt: { not: null } },
+        orderBy: { lastSyncedAt: 'desc' },
+        select: { lastSyncedAt: true },
+      }),
+    ]);
+
+    return {
+      portfolioName: portfolio?.name,
+      childHref: child ? '/child' : undefined,
+      syncedAt: connection?.lastSyncedAt?.toISOString() ?? null,
+    };
+  } catch {
+    return { portfolioName: undefined, childHref: undefined, syncedAt: null };
+  }
+}
 
 /**
  * Взрослый контур. Двойная защита:
  *   1) middleware.ts — JWT + роль;
  *   2) здесь — серверная проверка сессии (защита от ошибки в matcher).
  * child сюда не попадает: middleware уже увёл его на /child.
+ *
+ * Раскладка: слева постоянный сайдбар (≥1024 px), справа шапка + контент.
+ * Ниже 1024 px сайдбар уезжает в Sheet, кнопку открывает Header.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePageUser();
   if (user.role === 'child') redirect('/child');
 
+  const facts = await loadShellFacts(user.id);
+
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link href="/dashboard" className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden>
-              Σ
-            </span>
-            <span>{APP_NAME}</span>
-          </Link>
+      <Sidebar user={{ email: user.email, role: user.role }} childHref={facts.childHref} />
 
-          <nav aria-label="Основная навигация" className={styles.nav}>
-            {NAV.map((item) => (
-              <Link key={item.href} href={item.href} className={styles.navLink}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className={styles.actions}>
-            <span className={styles.user} title={user.email}>
-              {user.email}
-              <span className={styles.role}>{user.role}</span>
-            </span>
-            <ThemeSwitcher size="sm" />
-          </div>
-        </div>
-      </header>
-
-      <main className={styles.main}>{children}</main>
+      <div className={styles.work}>
+        <Header
+          portfolioName={facts.portfolioName}
+          syncedAt={facts.syncedAt}
+          user={{ email: user.email, role: user.role }}
+          childHref={facts.childHref}
+        />
+        <main className={styles.main}>{children}</main>
+      </div>
     </div>
   );
 }

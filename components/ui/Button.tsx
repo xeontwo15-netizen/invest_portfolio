@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import styles from './Button.module.css';
 
 /**
@@ -25,6 +27,14 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   iconLeft?: React.ReactNode;
   iconRight?: React.ReactNode;
   block?: boolean;
+  /**
+   * Ссылка-кнопка: рендерится как `<Link>`, а не `<button>`.
+   *
+   * Нужна там, где действие — это переход (404, пустое состояние, онбординг):
+   * иначе получается либо `<a>` с полной перезагрузкой страницы, либо
+   * `onClick={() => router.push()}` — без средней кнопки мыши и без префетча.
+   */
+  href?: string;
 };
 
 export function Button({
@@ -39,16 +49,37 @@ export function Button({
   children,
   disabled,
   type = 'button',
+  href,
   ...rest
 }: ButtonProps) {
+  const classes = [styles.button, styles[variant], styles[size], block ? styles.block : '', className]
+    .filter(Boolean)
+    .join(' ');
+
+  if (href) {
+    return (
+      <Link href={href} className={classes}>
+        {iconLeft ? (
+          <span className={styles.icon} aria-hidden>
+            {iconLeft}
+          </span>
+        ) : null}
+        <span>{children}</span>
+        {iconRight ? (
+          <span className={styles.icon} aria-hidden>
+            {iconRight}
+          </span>
+        ) : null}
+      </Link>
+    );
+  }
+
   return (
     <button
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={[styles.button, styles[variant], styles[size], block ? styles.block : '', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={classes}
       {...rest}
     >
       {loading ? (

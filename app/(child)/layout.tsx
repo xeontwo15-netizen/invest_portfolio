@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 
+import { ChildNav } from '@/components/layout/ChildNav';
 import { Mascot } from '@/components/ui/Mascot';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { COURSES } from '@/lib/child/courses';
@@ -52,17 +52,7 @@ export default async function ChildLayout({ children }: { children: React.ReactN
             </span>
           </span>
 
-          <nav aria-label="Детский режим" className={styles.nav}>
-            <Link href="/child" className={styles.navLink}>
-              Портфель
-            </Link>
-            <Link href="/child#courses" className={styles.navLink}>
-              Курсы
-            </Link>
-            <Link href="/child/goals" className={styles.navLink}>
-              Копилка
-            </Link>
-          </nav>
+          <ChildNav />
         </div>
 
         <div className={styles.progress}>

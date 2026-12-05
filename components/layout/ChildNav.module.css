@@ -1,0 +1,52 @@
+/* Крупные «таблетки» детского режима: читаемые с планшета на расстоянии. */
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; /* минимальная цель нажатия для ребёнка 8–12 лет */
+  padding: var(--space-2) var(--space-5);
+  color: var(--text);
+  font-family: var(--font-game);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--bg-surface);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 3px 0 var(--accent-soft-hover);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  color: var(--text);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.link:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-soft-hover);
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  box-shadow: 0 3px 0 var(--accent-press);
+}
+
+@media (max-width: 639px) {
+  .link {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--fs-sm);
+  }
+}
