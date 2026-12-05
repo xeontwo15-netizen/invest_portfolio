@@ -43,6 +43,8 @@ const schema = z.object({
 
   YOOKASSA_SHOP_ID: z.string().optional(),
   YOOKASSA_SECRET: z.string().optional(),
+  /// Секрет для cron-тикета автопродления (POST /api/payments/recurring).
+  PAYMENTS_CRON_SECRET: z.string().min(16).optional(),
 
   CHILD_MODE_ENABLED: z
     .enum(['true', 'false'])

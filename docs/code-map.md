@@ -60,7 +60,16 @@
 | `app/api/brokers/reports/preview/route.ts` | `POST` multipart-разбор отчёта (≤10 МБ) с предпросмотром и правкой маппинга; `GET` подсказка о ролях колонок |
 | `app/api/brokers/reports/import/route.ts` | `POST` запись разобранного отчёта в портфель: идемпотентно, без дублей, `revalidateTag('dashboard')` |
 | `app/api/child-accounts/route.ts` | `GET` дети родителя с прогрессом обучения, `POST` создание детского аккаунта (bcrypt) + аудит, `DELETE` отвязка `parentId`, а не удаление |
-| `app/api/child-progress/route.ts` | `GET` прогресс по урокам (свой ребёнок / дети родителя), `POST` запись результата квиза (`upsert`, звёзды не понижаются) |
+| `app/api/child/portfolio/route.ts` | `GET` демо-портфель: баланс, позиции, лимит сделок по тарифу |
+| `app/api/child/portfolio/trade/route.ts` | `POST` демо-сделка по котировке MOEX (виртуальные деньги) |
+| `app/api/child/piggy-bank/route.ts` | `GET` копилка и цели, `POST` цель или пополнение копилки |
+| `app/api/child/deposit/route.ts` | `GET` вклады, `POST` открыть учебный вклад (сложный процент) |
+| `app/api/child/course/route.ts` | `GET` контент курсов и уровня без ответов, `POST` ответы квиза (проверка на сервере) |
+| `app/api/child/profile/route.ts` | `GET` профиль ребёнка, `PATCH` только родитель/admin |
+| `app/api/payments/checkout/route.ts` | `POST` создание платежа ЮKassa, `GET` последние платежи |
+| `app/api/payments/subscription/route.ts` | `GET` состояние тарифа, `POST` отмена/возобновление продления |
+| `app/api/payments/webhook/route.ts` | `POST` вебхук ЮKassa: статус перечитывается по API, применение идемпотентно |
+| `app/api/payments/recurring/route.ts` | `POST` тик автопродления по секрету `x-cron-secret` |
 
 ## `lib/` — домен и инфраструктура
 
@@ -106,7 +115,12 @@
 | `lib/child/progress.ts` | бейджи, баллы, разблокировка уровней, суммарный прогресс, реплики маскота | `badgeFor`, `pointsFor`, `isLevelUnlocked`, `summarize`, `mascotFeedback` |
 | `lib/child/grading.ts` | проверка ответов на сервере и upsert прогресса с сохранением лучшего результата | `submitLevel`, `CourseError` |
 | `lib/child/learning.ts` | сборка экрана курсов для SSR: доступные курсы, уровни, прогресс, контент уровня | `loadLearningView`, `levelContent` |
-| `lib/screens/demo-data.ts` | фиксированные данные для `/demo`: портфель, график, выплаты, календарь, брокеры, дети, тарифы, квиз | `DEMO_*` |
+| `lib/plans.ts` | правила тарифов без БД: лимиты, цены, период/grace, состояния подписки, тексты отказов | `PLAN_LIMITS`, `PLAN_PRICES`, `resolvePlanState`, `periodEnd`, `limitMessage` |
+| `lib/subscriptions.ts` | слой БД для подписки: состояние тарифа, включение оплаченного периода, past_due/expired, отмена и возобновление, тариф ребёнка | `getPlanState`, `activatePaidPeriod`, `markPastDue`, `expireSubscription`, `planForChildAccount` |
+| `lib/limits.ts` | проверки лимитов до записи в БД: `enforceLimit` бросает `LimitExceededError` 403 `LIMIT_EXCEEDED` с `details` | `enforceLimit`, `assertPortfolioLimit`, `assertAssetLimit`, `assertBrokerLimit`, `limitsOverview` |
+| `lib/payments/yookassa.ts` | HTTP-клиент ЮKassa: Basic-auth, `Idempotence-Key`, таймаут 15 c, создание/чтение/отмена платежа, recurring по `payment_method_id` | `createPayment`, `getPayment`, `cancelPayment`, `yookassaConfigured` |
+| `lib/payments/service.ts` | сценарии: checkout, применение статуса провайдера, тик автопродления и grace; источник правды — API ЮKassa, не тело вебхука | `startCheckout`, `syncPaymentFromProvider`, `applyProviderPayment`, `runBillingTick` |
+| `lib/payments/errors.ts` | `PaymentError` и маппинг в HTTP-статус (402 карта отклонена, 502/504 провайдер) | `PaymentError`, `paymentErrorStatus` || `lib/screens/demo-data.ts` | фиксированные данные для `/demo`: портфель, график, выплаты, календарь, брокеры, дети, тарифы, квиз | `DEMO_*` |
 
 ### `components/screens/` — экраны детского режима
 
@@ -115,6 +129,7 @@
 | `components/screens/CoursesGrid.tsx` | сетка курсов и уровней: прогресс, бейджи, закрытые уровни |
 | `components/screens/CourseQuiz.tsx` | квиз: `answering` → `submitting` → `result` / `error`; ответы проверяет сервер |
 | `components/screens/ChildPlayground.tsx` | демо-портфель, копилка, учебный вклад (после мутации `router.refresh()`) |
+| `components/screens/PlanPicker.tsx` | блок «Тариф»: состояние, период оплаты, checkout/отмена/возобновление, история платежей |
 
 ## `prisma/`
 

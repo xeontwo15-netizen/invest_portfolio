@@ -32,6 +32,12 @@ export const RATE_LIMIT_RULES = {
    * и при этом не мешает играть.
    */
   child: { limit: 30, windowMs: 60_000 },
+  /**
+   * Платежи: пользователь нажимает «Оплатить» один-два раза, а вот бот с
+   * утёкшей сессией может открыть сотни платежей и засорить нам отчётность.
+   * Пять попыток в минуту хватает даже при «не проходит карта — пробую другую».
+   */
+  payments: { limit: 5, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;

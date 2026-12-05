@@ -422,6 +422,75 @@ upsert по уникальному `(assetId, date, source='import')`, выпл�
 `GET` → `{ childId, profile, plan }`. `PATCH` — только родитель/admin
 (`403 forbidden_for_child` для ребёнка): `{ displayName?, ageGroup?, avatarId?,
 consent? }`.
+### Платежи и подписка
+
+#### `POST /api/payments/checkout`
+
+Создаёт платёж ЮKassa и возвращает ссылку на страницу оплаты. Только
+parent/dmin, лимит 5 попыток в минуту (scope: payments).
+
+`json
+// запрос
+{ "interval": "year" }
+
+// 201
+{ "data": { "paymentId": "cm...", "amount": 2990,
+            "confirmationUrl": "https://yoomoney.ru/checkout/payments/v2/contract?orderId=...",
+            "status": "pending" } }
+`
+
+503 payments_not_configured — ключи ЮKassa не заданы (норма для локальной
+разработки). Тариф этим роутом **не** меняется: Pro включает только вебхук.
+
+#### `GET /api/payments/checkout`
+
+Последние 10 платежей пользователя: { payments: [{ id, amount, status,
+interval, description, methodTitle, paidAt, createdAt }] }.
+
+#### `POST /api/payments/subscription`
+
+{ "action": "cancel" } — отключает автопродление, Pro доживает оплаченный
+период. { "action": "resume" } — возвращает продление. 404 no_subscription,
+если подписки нет.
+
+#### `GET /api/payments/subscription`
+
+{ plan, planLabel, state, interval, periodEnd, graceUntil, cancelAtPeriodEnd,
+limits, prices } — ровно то, что рисует блок «Тариф». state:
+ree | active | grace | canceled | expired.
+
+#### `POST /api/payments/webhook`
+
+Публичный вебхук ЮKassa. Тело не доверяем: берём object.id и перечитываем
+платёж через API. Ответы: 200 { ok: true, applied, status },
+400 invalid_json, 503 provider_unavailable (тогда ЮKassa повторит
+доставку). События efund.* игнорируются с 200.
+
+#### `POST /api/payments/recurring`
+
+Тик автопродления для cron. Требует заголовок x-cron-secret:
+. Ответ: { ok, charged, failed, expired, skipped,
+durationMs, at }. 503 cron_not_configured — секрет не задан,
+403 forbidden — неверный секрет.
+
+#### Лимиты тарифа
+
+Пороговые значения и тексты — lib/plans.ts. При превышении любой
+создающий роут отвечает:
+
+`json
+{ "error": { "code": "LIMIT_EXCEEDED",
+             "message": "На тарифе «Бесплатный» можно вести 1 портфель. Оформите Pro, чтобы добавить ещё.",
+             "details": { "limitKey": "portfolios", "limit": 1, "used": 1,
+                          "plan": "free", "upgradeUrl": "/dashboard/settings#tariff" } } }
+`
+
+| Free | Pro |
+| --- | --- |
+| 1 портфель, 20 активов, 1 подключение брокера | 5 портфелей, без лимита активов и брокеров |
+| вводный курс ребёнку, 3 демо-сделки | все курсы, безлимит демо-сделок |
+
+Полный разбор — docs/billing.md.
 ### Ограничение частоты запросов
 
 На группы `/api/brokers/*` и `/api/import/*` действует лимит **10 запросов в

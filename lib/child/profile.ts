@@ -10,6 +10,7 @@
  */
 
 import { prisma } from '@/lib/prisma'
+import { planForChild as planForChildAccount } from '@/lib/subscriptions'
 
 import type { Plan } from './progress'
 
@@ -124,18 +125,13 @@ export async function updateChildProfile(
 }
 
 /** Тариф семьи: смотрим на родителя ребёнка. */
+/**
+ * Тариф ребёнка — это тариф родителя (см. lib/subscriptions.ts). Здесь только
+ * приведение к типу Plan: считать состояние подписки должен один модуль,
+ * иначе grace period в детском режиме и в лимитах начнёт расходиться.
+ */
 export async function planForChild(childId: string): Promise<Plan> {
-  const child = await prisma.user.findUnique({
-    where: { id: childId },
-    select: { parentId: true },
-  })
-  if (!child?.parentId) return 'free'
-
-  const parent = await prisma.user.findUnique({
-    where: { id: child.parentId },
-    select: { plan: true },
-  })
-  return parent?.plan === 'pro' ? 'pro' : 'free'
+  return planForChildAccount(childId)
 }
 
 /** Параметр `plan` из URL/тела запроса — только для тестов и админских превью. */

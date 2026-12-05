@@ -1,71 +1,67 @@
 import Link from 'next/link';
 
 import { SettingsPanel, type ChildAccount } from '@/components/screens/SettingsPanel';
+import type { PaymentRow } from '@/components/screens/PlanPicker';
 import { prisma } from '@/lib/prisma';
 import { pointsFor } from '@/lib/child/progress';
+import { PLAN_PRICES } from '@/lib/plans';
+import { yookassaConfigured } from '@/lib/payments/yookassa';
+import { getPlanState } from '@/lib/subscriptions';
 import { requirePageUser } from '@/lib/rbac';
 import styles from './page.module.css';
 
 /**
  * Настройки.
  *
- * Сервер собирает то, что нельзя показать без БД: список детских аккаунтов и
- * признак «может управлять» (только parent/admin). Сам переключатель темы и
- * формы — в клиентском SettingsPanel.
+ * Сервер собирает то, что нельзя показать без БД: список детских аккаунтов,
+ * состояние тарифа и последние платежи. Сам переключатель темы, формы и выбор
+ * тарифа — в клиентских SettingsPanel и PlanPicker.
  *
- * Тарифы — статический список MVP: ЮKassa подключается в отдельном этапе,
- * поэтому «Семейный» и «Про» честно помечены «скоро», а не продаются.
+ * Тариф считает `getPlanState` (тот же код, что и лимиты в API): UI не
+ * додумывает, активен ли Pro — иначе кнопки и 403 разъезжались бы.
  */
 
 export const dynamic = 'force-dynamic';
-
-const TARIFFS = [
-  {
-    name: 'Бесплатный',
-    price: '0 ₽',
-    features: ['1 портфель', 'Импорт отчётов', 'Детский режим', 'Календарь выплат'],
-    current: true,
-    available: true,
-  },
-  {
-    name: 'Семейный',
-    price: '299 ₽/мес',
-    features: ['До 5 портфелей', 'Живые API брокеров', 'До 3 детей', 'Экспорт в Excel'],
-    current: false,
-    available: false,
-  },
-  {
-    name: 'Про',
-    price: '790 ₽/мес',
-    features: ['Неограниченно портфелей', 'Налоговый отчёт', 'Цели и план', 'Приоритетная поддержка'],
-    current: false,
-    available: false,
-  },
-];
 
 export default async function SettingsPage() {
   const user = await requirePageUser();
   const canManageChildren = user.role === 'parent' || user.role === 'admin';
 
-  const rows = canManageChildren
-    ? await prisma.user.findMany({
-        where: user.role === 'admin' ? { role: 'child' } : { role: 'child', parentId: user.id },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          createdAt: true,
-          // Родитель видит прогресс обучения ребёнка: пройденные уровни курсов,
-          // баллы и бейджи. Реальные суммы сюда не попадают по определению
-          // таблиц детского режима (course_progress знает только оценки).
-          childProgress: {
-            select: { score: true, total: true, completedAt: true, updatedAt: true },
-            orderBy: { updatedAt: 'desc' },
+  const [rows, planState, payments] = await Promise.all([
+    canManageChildren
+      ? prisma.user.findMany({
+          where: user.role === 'admin' ? { role: 'child' } : { role: 'child', parentId: user.id },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            createdAt: true,
+            // Родитель видит прогресс обучения ребёнка: пройденные уровни курсов,
+            // баллы и бейджи. Реальные суммы сюда не попадают по определению
+            // таблиц детского режима (course_progress знает только оценки).
+            childProgress: {
+              select: { score: true, total: true, completedAt: true, updatedAt: true },
+              orderBy: { updatedAt: 'desc' },
+            },
           },
-        },
-        orderBy: { createdAt: 'asc' },
-      })
-    : [];
+          orderBy: { createdAt: 'asc' },
+        })
+      : Promise.resolve([]),
+    getPlanState(user.id),
+    prisma.payment.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      select: {
+        id: true,
+        amount: true,
+        status: true,
+        description: true,
+        paidAt: true,
+        methodTitle: true,
+      },
+    }),
+  ]);
 
   const children: ChildAccount[] = rows.map((row) => ({
     id: row.id,
@@ -78,6 +74,15 @@ export default async function SettingsPage() {
       badges: row.childProgress.filter((item) => item.completedAt !== null && item.score === item.total).length,
       lastActivityAt: row.childProgress[0]?.updatedAt.toISOString() ?? null,
     },
+  }));
+
+  const paymentRows: PaymentRow[] = payments.map((payment) => ({
+    id: payment.id,
+    amount: Number(payment.amount),
+    status: payment.status,
+    description: payment.description,
+    paidAt: payment.paidAt?.toISOString() ?? null,
+    methodTitle: payment.methodTitle,
   }));
 
   return (
@@ -95,7 +100,20 @@ export default async function SettingsPage() {
         </Link>
       </header>
 
-      <SettingsPanel children={children} canManageChildren={canManageChildren} tariff={TARIFFS} />
+      <SettingsPanel
+        children={children}
+        canManageChildren={canManageChildren}
+        plan={{
+          plan: planState.plan,
+          state: planState.state,
+          interval: planState.interval,
+          periodEnd: planState.periodEnd?.toISOString() ?? null,
+          graceUntil: planState.graceUntil?.toISOString() ?? null,
+          prices: PLAN_PRICES,
+          payments: paymentRows,
+          paymentsEnabled: yookassaConfigured(),
+        }}
+      />
     </div>
   );
 }

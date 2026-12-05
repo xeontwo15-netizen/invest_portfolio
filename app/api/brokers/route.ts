@@ -1,4 +1,5 @@
 import { jsonOk, route } from '@/lib/api';
+import { assertBrokerLimit } from '@/lib/limits';
 import { registerConnection } from '@/lib/brokers/connections';
 import { BROKERS, brokerMeta } from '@/lib/brokers/registry';
 import type { BrokerKind } from '@/lib/brokers/types';
@@ -47,6 +48,10 @@ export const GET = route(async () => {
 export const POST = route(async (req: Request) => {
   const user = await requireRole(['parent', 'admin']);
   const body = createBrokerConnectionSchema.parse(await req.json());
+
+  // Free: одно подключение (остальные брокеры — на Pro). Проверка до записи
+  // токена, чтобы не платить за неудачную попытку.
+  await assertBrokerLimit(user.id);
 
   // Согласие уже проверено схемой (z.literal(true)). Фиксируем его ДО записи
   // токена: если запись в журнал не удалась, пользователь всё равно получит

@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 
 import { AuthError } from '@/lib/rbac';
 import { brokerErrorStatus, isBrokerError } from '@/lib/brokers/errors';
+import { PaymentError, paymentErrorStatus } from '@/lib/payments/errors';
 import { safeError } from '@/lib/security/redact';
 
 /**
@@ -64,6 +65,11 @@ export function route<Args extends unknown[]>(handler: (...args: Args) => Promis
       }
       if (error instanceof ZodError) {
         return jsonError(422, 'validation_error', 'Некорректные данные', error.flatten());
+      }
+      if (error instanceof PaymentError) {
+        // Провайдер платежей ответил отказом или недоступен: отдаём его код и
+        // статус (402 «карта отклонена» клиент умеет показывать отдельно).
+        return jsonError(paymentErrorStatus(error), error.code, error.message, error.details);
       }
       if (isBrokerError(error)) {
         // Ошибка внешнего API брокера — это не сбой нашего приложения:

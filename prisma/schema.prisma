@@ -143,6 +143,8 @@ model User {
   demoPortfolio     DemoPortfolio?
   piggyBanks        PiggyBank[]
   deposits          Deposit[]
+  subscription      Subscription?
+  payments          Payment[]
 
   @@index([parentId])
   @@index([role])
@@ -356,10 +358,42 @@ enum AuditAction {
   child_piggy_goal_set // ребёнок поставил или изменил цель копилки
   child_piggy_deposit // ребёнок отложил виртуальные деньги в копилку
   child_deposit_opened // ребёнок открыл учебный вклад
+  /// Платежи и подписка: фиксируем и удачные, и неудачные попытки —
+  /// при споре с пользователем «я отменял» это единственное доказательство.
+  payment_started
+  payment_succeeded
+  payment_failed
+  subscription_canceled
+  subscription_resumed
+  subscription_expired
   rate_limit_exceeded
 }
 
 /// Тариф семьи. free — вводный курс и лимит демо-сделок, pro — все курсы без лимита.
+/// Состояние подписки. past_due — автоплатёж не прошёл, идёт grace period;
+/// canceled — пользователь отключил продление; expired — срок истёк и Pro снят.
+enum SubscriptionStatus {
+  active
+  past_due
+  canceled
+  expired
+}
+
+/// Период оплаты. Годовой тариф продаётся со скидкой, но обслуживается тем же
+/// кодом: сохраняем интервал, чтобы продлевать на тот же срок.
+enum BillingInterval {
+  month
+  year
+}
+
+/// Статусы платежа. pending — создан и ждёт подтверждения от ЮKassa,
+/// succeeded — деньги пришли, canceled — отказ/истёк срок оплаты.
+enum PaymentStatus {
+  pending
+  succeeded
+  canceled
+}
+
 enum UserPlan {
   free
   pro
@@ -518,4 +552,65 @@ model Deposit {
 
   @@index([childId, openedAt(sort: Desc)])
   @@map("deposits")
+}
+/// Подписка семьи. Одна на пользователя: тариф не суммируется и не покупается
+/// «в запас» — продление просто сдвигает periodEnd.
+///
+/// paymentMethodId — идентификатор сохранённого способа оплаты в ЮKassa
+/// (в ЮKassa это payment_method.id). Номера карт не храним и не получаем:
+/// API отдаёт только маскированный card.last4 в ответе платежа.
+model Subscription {
+  id     String             @id @default(cuid())
+  userId String             @unique @map("user_id")
+  plan   UserPlan           @default(pro)
+  status SubscriptionStatus @default(active)
+
+  interval    BillingInterval @default(month)
+  periodStart DateTime        @map("period_start")
+  periodEnd   DateTime        @map("period_end")
+
+  /// Сохранённый способ оплаты для автопродления (recurring).
+  paymentMethodId String? @map("payment_method_id")
+  /// Последняя попытка списания не удалась; после graceUntil Pro снимается.
+  graceUntil DateTime? @map("grace_until")
+  canceledAt DateTime? @map("canceled_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([status, periodEnd])
+  @@map("subscriptions")
+}
+
+/// Платёж. subscriptionId пустой, пока первый платёж не подтверждён: запись
+/// создаётся заранее, чтобы вебхук был идемпотентным и не терялся при повторе.
+model Payment {
+  id             String        @id @default(cuid())
+  subscriptionId String?       @map("subscription_id")
+  userId         String        @map("user_id")
+  amount         Decimal       @db.Decimal(10, 2)
+  currency       Currency      @default(RUB)
+  status         PaymentStatus @default(pending)
+  interval       BillingInterval
+  description    String
+
+  /// payment.id из ЮKassa. Уникален: по нему вебхук находит нашу запись.
+  providerPaymentId String?   @unique @map("provider_payment_id")
+  /// Маскированный способ оплаты (isa 4242) — для истории платежей.
+  methodTitle       String?   @map("method_title")
+  paidAt            DateTime? @map("paid_at")
+  failureReason     String?   @map("failure_reason")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("payments")
 }

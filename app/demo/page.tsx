@@ -28,7 +28,6 @@ import {
   DEMO_COMMISSIONS,
   DEMO_CONNECTIONS,
   DEMO_DASHBOARD,
-  DEMO_TARIFFS,
 } from '@/lib/screens/demo-data';
 
 import styles from './page.module.css';
@@ -395,7 +394,16 @@ export default function DemoPage() {
           <SettingsPanel
             children={DEMO_CHILDREN}
             canManageChildren
-            tariff={DEMO_TARIFFS}
+            plan={{
+              plan: 'free',
+              state: 'free',
+              interval: null,
+              periodEnd: null,
+              graceUntil: null,
+              prices: { month: 299, year: 2990 },
+              payments: [],
+              paymentsEnabled: false,
+            }}
           />
         </section>
 

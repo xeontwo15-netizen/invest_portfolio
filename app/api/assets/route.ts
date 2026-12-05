@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 
 import { jsonOk, parsePagination, route } from '@/lib/api';
+import { assertAssetLimit } from '@/lib/limits';
 import { assertPortfolioAccess } from '@/lib/access';
 import { prisma } from '@/lib/prisma';
 import { requireRole, requireUser } from '@/lib/rbac';
@@ -52,6 +53,8 @@ export const POST = route(async (req: Request) => {
   const body = createAssetSchema.parse(await req.json());
 
   await assertPortfolioAccess(user, body.portfolioId);
+  // Лимит активов считаем на аккаунт целиком: иначе он обходится вторым портфелем.
+  await assertAssetLimit(user.id);
 
   const asset = await prisma.asset.create({
     data: {

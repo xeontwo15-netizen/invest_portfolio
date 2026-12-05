@@ -17,6 +17,7 @@
 | [mascot.md](mascot.md) | Мия: характер, канон внешности, пять поз, как добавлять иллюстрации |
 | [screens.md](screens.md) | Экраны: маршруты, состояния, что на сервере и что в клиенте, адаптивность, чек-лист приёмки |
 | [deployment.md](deployment.md) | Как выкатывать и эксплуатировать: две VM, Compose, nginx, секреты из Lockbox, бэкапы |
+| [billing.md](billing.md) | Тарифы Free/Pro: лимиты, ЮKassa, вебхук, автопродление, grace period |
 | [ci-cd.md](ci-cd.md) | Процесс: ветки, PR-правила, GitHub Actions, секреты GH/Lockbox, политика миграций, откат |
 | [prod-checklist.md](prod-checklist.md) | Что проверить перед выкатом на прод: секреты, БД, TLS, лимиты, отладка, наблюдаемость |
 | [code-map.md](code-map.md) | Карта кода: что лежит в каждом файле и зачем |

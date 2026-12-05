@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
+import { PlanPicker, type PlanPickerProps } from '@/components/screens/PlanPicker';
 import { ThemeSwitcher } from '@/components/themes/ThemeSwitcher';
 import { formatDate } from '@/lib/format';
 import styles from './SettingsPanel.module.css';
@@ -37,11 +38,11 @@ type Feedback = { kind: 'ok' | 'error'; text: string } | null;
 export function SettingsPanel({
   children,
   canManageChildren,
-  tariff,
+  plan,
 }: {
   children: ChildAccount[];
   canManageChildren: boolean;
-  tariff: { name: string; price: string; features: string[]; current: boolean; available: boolean }[];
+  plan: PlanPickerProps;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -193,30 +194,12 @@ export function SettingsPanel({
       </Card>
 
       <Card padding="none">
-        <CardHeader title="Тариф" subtitle="В MVP всё бесплатно: платёжный контур подключается отдельным этапом" />
-        <CardBody className={styles.tariffs}>
-          {tariff.map((plan) => (
-            <div key={plan.name} className={plan.current ? styles.tariffCurrent : styles.tariff}>
-              <div className={styles.tariffHead}>
-                <strong>{plan.name}</strong>
-                {plan.current ? (
-                  <Badge tone="success" size="sm">
-                    текущий
-                  </Badge>
-                ) : (
-                  <Badge tone="neutral" size="sm">
-                    скоро
-                  </Badge>
-                )}
-              </div>
-              <p className={styles.tariffPrice}>{plan.price}</p>
-              <ul className={styles.tariffFeatures}>
-                {plan.features.map((feature) => (
-                  <li key={feature}>{feature}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <CardHeader
+          title="Тариф"
+          subtitle="Free хватает для одного портфеля; Pro открывает брокеров, прогноз и полные курсы для ребёнка"
+        />
+        <CardBody>
+          <PlanPicker {...plan} />
         </CardBody>
       </Card>
 
