@@ -1,0 +1,115 @@
+# Составное действие: доставить infra-файлы на VM и запустить deploy.sh.
+#
+# Почему составное действие, а не шаги прямо в deploy.yml: одинаковый код нужен
+# двум job'ам (staging и production), а копипаста SSH-обвязки — классический
+# источник расхождений («на проде забыли chmod»).
+#
+# Секреты не передаются на сервер: ни ключи, ни .env. На машине уже лежат
+# .env (создан из Lockbox, см. infra/scripts/sync-secrets.sh) и сертификаты.
+
+name: Deploy over SSH
+description: Синхронизирует infra-файлы и запускает deploy.sh на сервере
+
+inputs:
+  host:
+    description: Хост VM
+    required: true
+  user:
+    description: Пользователь деплоя
+    required: true
+  ssh_key:
+    description: Приватный SSH-ключ (PEM)
+    required: true
+  known_hosts:
+    description: Содержимое known_hosts для этого хоста
+    required: true
+  environment:
+    description: staging | production
+    required: true
+  image:
+    description: Полный путь к образу в реестре
+    required: true
+  allow_migrate:
+    description: yes|no — применять ли миграции
+    required: false
+    default: 'no'
+  base_url:
+    description: Публичный адрес для smoke-теста
+    required: false
+    default: ''
+  basic_auth:
+    description: user:password для Basic Auth (staging)
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Подготовить SSH
+      shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh_key }}
+        KNOWN_HOSTS: ${{ inputs.known_hosts }}
+      run: |
+        mkdir -p ~/.ssh
+        chmod 700 ~/.ssh
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+        chmod 600 ~/.ssh/id_deploy
+        printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+        chmod 644 ~/.ssh/known_hosts
+
+    - name: Доставить compose, nginx и скрипты
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        USER_NAME: ${{ inputs.user }}
+        ENV_NAME: ${{ inputs.environment }}
+      run: |
+        TARGET="/srv/invest/${ENV_NAME}"
+        SSH_OPTS="-i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+        ssh $SSH_OPTS "${USER_NAME}@${HOST}" "mkdir -p ${TARGET}/nginx/conf.d"
+
+        # --delete не используем: на машине рядом лежат .env, сертификаты и htpasswd.
+        rsync -az --chmod=F644 \
+          -e "ssh $SSH_OPTS" \
+          infra/compose/docker-compose.yml \
+          "infra/compose/docker-compose.${ENV_NAME}.yml" \
+          "${USER_NAME}@${HOST}:${TARGET}/"
+
+        rsync -az --chmod=F644 \
+          -e "ssh $SSH_OPTS" \
+          infra/nginx/nginx.conf \
+          infra/nginx/proxy_params_invest \
+          "${USER_NAME}@${HOST}:${TARGET}/nginx/"
+
+        rsync -az --chmod=F644 \
+          -e "ssh $SSH_OPTS" \
+          infra/nginx/conf.d/ \
+          "${USER_NAME}@${HOST}:${TARGET}/nginx/conf.d/"
+
+        rsync -az --chmod=F755 \
+          -e "ssh $SSH_OPTS" \
+          infra/scripts/deploy.sh \
+          infra/scripts/smoke-test.sh \
+          "${USER_NAME}@${HOST}:${TARGET}/"
+
+    - name: Деплой
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        USER_NAME: ${{ inputs.user }}
+        ENV_NAME: ${{ inputs.environment }}
+        IMAGE: ${{ inputs.image }}
+        ALLOW_MIGRATE: ${{ inputs.allow_migrate }}
+        BASE_URL: ${{ inputs.base_url }}
+        BASIC_AUTH: ${{ inputs.basic_auth }}
+      run: |
+        SSH_OPTS="-i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+        # Значения подставляются в удалённую команду только через env-переменные
+        # ssh, а не конкатенацией в строку — иначе кавычки в пароле Basic Auth
+        # ломали бы команду (и это был бы path injection).
+        ssh $SSH_OPTS \
+          -o SendEnv=ENV -o SendEnv=IMAGE -o SendEnv=ALLOW_MIGRATE \
+          -o SendEnv=BASE_URL -o SendEnv=BASIC_AUTH \
+          "${USER_NAME}@${HOST}" \
+          "cd /srv/invest/${ENV_NAME} && ENV='${ENV_NAME}' IMAGE='${IMAGE}' ALLOW_MIGRATE='${ALLOW_MIGRATE}' BASE_URL='${BASE_URL}' BASIC_AUTH='${BASIC_AUTH}' ./deploy.sh"

@@ -1,0 +1,147 @@
+# Проверки на каждый pull request и переиспользуемый workflow для деплоя.
+#
+# Почему отдельный файл: deploy вызывает его через `uses: ./.github/workflows/ci.yml`,
+# поэтому один и тот же набор проверок выполняется и в PR, и перед выкаткой.
+# Дублировать шаги в двух местах — верный способ разойтись через месяц.
+#
+# Секретов здесь нет и быть не может: сборка Next.js проходит без базы данных
+# (см. lib/env.ts — на фазе сборки подставляются заглушки), Prisma-миграции
+# не применяются, тесты работают на фикстурах.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Заглушки для фазы сборки: ничего не подключается, но Zod-схема окружения
+  # должна быть валидной, иначе `next build` упадёт на импорте lib/env.ts.
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+  DIRECT_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+  NEXTAUTH_SECRET: ci-only-secret-not-for-production
+  NEXTAUTH_URL: http://localhost:3000
+  # 32 нулевых байта в base64 — тестовый ключ шифрования.
+  BROKER_ENCRYPTION_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      # --ignore-scripts: postinstall запускает `prisma generate`, а клиент
+      # генерируем отдельным явным шагом — так ошибка видна на своём шаге.
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - run: npm run lint
+      - name: YAML инфраструктуры (compose, workflows)
+        run: npm run validate:infra
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - run: npm run typecheck
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - name: vitest
+        run: npm run test -- --coverage
+      - name: Upload JUnit-отчёт
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-report
+          path: reports/junit.xml
+          if-no-files-found: ignore
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+  prisma:
+    name: Prisma schema
+    runs-on: ubuntu-latest
+    # Теневой базе нужен настоящий PostgreSQL: `migrate diff --from-migrations`
+    # проигрывает миграции в отдельную схему, чтобы сравнить результат со схемой.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: validate
+        run: npx prisma validate
+      - name: схема и миграции не разошлись
+        # Если схема менялась, а миграция не создана, diff вернёт 2 (есть разница).
+        run: |
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "postgresql://ci:ci@127.0.0.1:5432/ci_shadow" \
+            --exit-code || {
+              echo "::error::Схема не совпадает с миграциями: выполните prisma migrate dev и закоммитьте миграцию.";
+              exit 1;
+            }
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Проверить, что standalone-сборка собралась
+        run: test -f .next/standalone/server.js

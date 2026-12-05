@@ -11,16 +11,28 @@ next-env.d.ts
 
 # testing / coverage
 /coverage
+/reports
 
-# env (секреты не коммитим; шаблон — исключение)
+# env (секреты не коммитим; шаблоны — исключение)
 .env
 .env.local
 .env.*.local
-!.env.example
+.env.*
+# готовые .env окружений, которые sync-secrets.sh кладёт на машину
+infra/env/*.env
+# шаблоны окружений для машин лежат в infra/env/ и намеренно коммитятся
+!*.env.example
+!infra/env/*.env.example
+
+# инфраструктурное состояние машин (образ, htpasswd, сертификаты)
+.current-image
+.previous-image
+nginx.htpasswd
 
 # misc
 .DS_Store
 *.pem
+*.key
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -36,4 +48,4 @@ prisma/migrations/dev.db*
 .pnpm-store
 
 .preview/
-
+.tmp/

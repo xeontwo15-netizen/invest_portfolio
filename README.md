@@ -29,7 +29,9 @@
 | Устойчивость к сбоям API: retry с экспоненциальной задержкой, таймауты, кеш «данные на вчера» | реализовано | [lib/brokers/http.ts](lib/brokers/http.ts), [lib/brokers/cache.ts](lib/brokers/cache.ts) |
 | Токены брокеров: AES-256-GCM в БД, на клиент не уходят | реализовано | [lib/encryption.ts](lib/encryption.ts) |
 | Импорт CSV/Excel отчётов через Yandex Object Storage | заготовка | [lib/storage.ts](lib/storage.ts) |
-| UI (экраны, формы, графики) | **не начат**, заглушки | `app/(dashboard)`, `app/(child)` |
+| UI: экраны, состояния, три темы, маскот | реализовано | [docs/screens.md](docs/screens.md), [docs/ui-kit.md](docs/ui-kit.md) |
+| Безопасность: согласие, rate limiting, audit_log | реализовано | [docs/security.md](docs/security.md) |
+| CI/CD и два окружения (staging/production) | реализовано | [docs/ci-cd.md](docs/ci-cd.md), [infra/](infra/README.md) |
 | Транзакции покупок/продаж, себестоимость по FIFO | в бэклоге | [docs/roadmap.md](docs/roadmap.md) |
 
 Полное описание продукта — [docs/product.md](docs/product.md).
@@ -72,8 +74,12 @@ invest/
 │   └── screens/           # сборка данных для экранов (dashboard, asset, calendar…)
 ├── prisma/                # schema.prisma, seed, migrations
 ├── public/mascot/         # Мия: 5 поз (SVG)
+├── scripts/               # validate-infra.mjs — проверка YAML compose и workflows
+├── tests/                 # юнит-тесты (vitest): нормализация, лимиты, шифрование
 ├── types/                 # augmentation для next-auth
-├── middleware.ts          # защита роутов на edge
+├── infra/                 # окружения: compose, nginx, env-шаблоны, скрипты деплоя
+├── .github/               # CI (ci.yml), деплой (deploy.yml), составное действие SSH
+├── middleware.ts          # защита роутов + лимиты на edge
 ├── Dockerfile             # standalone-сборка для VM
 └── docs/                  # документация проекта
 ```
@@ -236,6 +242,9 @@ npm run dev                    # http://localhost:3000
 | `npm start` | запуск собранного приложения |
 | `npm run lint` | ESLint (next/core-web-vitals) |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | юнит-тесты (vitest, без базы данных) |
+| `npm run test:coverage` | то же с покрытием `lib/**` |
+| `npm run validate:infra` | проверка YAML: compose-файлы, workflows, action |
 | `npm run prisma:migrate` | `prisma migrate deploy` (в CI/на сервере) |
 | `npm run db:seed` | демо-данные |
 
@@ -279,6 +288,30 @@ docker run -p 3000:3000 --env-file .env invest-tracker
 
 ---
 
+## Процесс разработки и деплой
+
+```
+feature/*  ──PR──▶  develop  ──авто──▶  staging  (миграции автоматически)
+                        │
+                   merge в main
+                        │
+                    тег vX.Y.Z  ──ручное подтверждение──▶  production
+                                                   (миграции — по отдельной команде)
+```
+
+| Что | Где | Правила |
+|---|---|---|
+| Проверки на PR | `.github/workflows/ci.yml` | lint → typecheck → тесты → схема Prisma → сборка; пуш в защищённые ветки запрещён |
+| Деплой | `.github/workflows/deploy.yml` | staging — на каждый push в `develop`, прод — по тегу и только после approval |
+| Окружения | [infra/](infra/README.md) | Compose + nginx + скрипты; секреты из Lockbox, в git только шаблоны |
+| Миграции | `deploy.sh` | staging — авто; production — только при `confirm_migrate=yes` вручную |
+| Откат | `deploy.sh` | предыдущий образ в `.current-image`, автоматический откат при провале health/smoke |
+
+Перед выкатом на прод проходим [docs/prod-checklist.md](docs/prod-checklist.md),
+подробности процесса — [docs/ci-cd.md](docs/ci-cd.md).
+
+---
+
 ## Документация
 
 | Документ | О чём |
@@ -288,7 +321,9 @@ docker run -p 3000:3000 --env-file .env invest-tracker
 | [docs/data-model.md](docs/data-model.md) | сущности, инварианты, индексы, миграции |
 | [docs/api.md](docs/api.md) | REST-эндпоинты, форматы, коды ошибок, примеры |
 | [docs/access-control.md](docs/access-control.md) | роли, детский режим, порядок проверок |
-| [docs/deployment.md](docs/deployment.md) | Yandex Cloud, Docker, секреты, эксплуатация |
+| [docs/deployment.md](docs/deployment.md) | две VM, Compose, nginx, секреты из Lockbox, бэкапы |
+| [docs/ci-cd.md](docs/ci-cd.md) | ветки, PR-правила, GitHub Actions, политика миграций, откат |
+| [docs/prod-checklist.md](docs/prod-checklist.md) | чек-лист «готов к production» |
 | [docs/code-map.md](docs/code-map.md) | карта кода: файл → ответственность |
 | [docs/roadmap.md](docs/roadmap.md) | этапы, бэклог, принятые и отложенные решения |
 | [docs/brokers.md](docs/brokers.md) | интеграции: адаптеры API, парсеры отчётов, retry, кеш |

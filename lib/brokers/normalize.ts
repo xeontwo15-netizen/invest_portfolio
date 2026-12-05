@@ -59,7 +59,14 @@ function trimZeros(fixed: string): string {
 
 /** Приведение к строке с фиксированным числом знаков (для Decimal-полей). */
 export function decimal(value: number, fractionDigits = 2): string {
-  return value.toFixed(fractionDigits);
+  if (!Number.isFinite(value)) return (0).toFixed(fractionDigits);
+  // Обычный toFixed округляет по двоичному представлению: 1.005 в float — это
+  // 1.00499999…, и деньги «теряют копейку». Добавляем EPSILON, чтобы получить
+  // ожидаемое человеком округление половины вверх.
+  const factor = 10 ** fractionDigits;
+  const sign = value < 0 ? -1 : 1;
+  const rounded = Math.round((Math.abs(value) + Number.EPSILON) * factor) / factor;
+  return (sign * rounded).toFixed(fractionDigits);
 }
 
 /** Деньги брокера в units+nano (T-Invest MoneyValue, ALOR) → decimal-строка. */
@@ -77,7 +84,9 @@ export function multiply(a: unknown, b: unknown, fractionDigits = 8): string | n
   const left = toNumber(a);
   const right = toNumber(b);
   if (left === null || right === null) return null;
-  return (left * right).toFixed(fractionDigits);
+  // Хвостовые нули не нужны: Prisma Decimal(28,10) сам дополнит разряды,
+  // а «37479.60000000» в интерфейсе и логах только мешает читать.
+  return trimZeros((left * right).toFixed(fractionDigits));
 }
 
 /**

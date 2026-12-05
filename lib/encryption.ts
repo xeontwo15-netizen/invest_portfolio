@@ -76,8 +76,9 @@ export function decryptSecret(payload: string): string {
   }
 }
 
-/** Для логов и UI: tinkoff_…a1b2 — без раскрытия секрета. */
+/** Для логов и UI: …a1b2 — без раскрытия секрета. Пустая строка остаётся пустой. */
 export function maskSecret(secret: string, visible = 4): string {
+  if (!secret) return '';
   if (secret.length <= visible) return '…';
   return `…${secret.slice(-visible)}`;
 }

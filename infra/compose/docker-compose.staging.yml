@@ -1,0 +1,33 @@
+# Дополнения для STAGING. Подключается как overlay:
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
+#
+# Принцип: staging — это почти production, но с правом на ошибку. Поэтому здесь
+# есть отдельная база, тестовый магазин ЮKassa и брокерский sandbox, а логи
+# подробнее, чем в проде.
+
+services:
+  app:
+    environment:
+      # Включает подробные логи приложения и Prisma (см. lib/prisma.ts: log по NODE_ENV).
+      LOG_LEVEL: debug
+      # Песочницы брокеров включаются флагами адаптеров: T-Invest sandbox-домен,
+      # ALOR apidev. Токены при этом — от тестовых счетов, реальные деньги не двигаются.
+      BROKER_SANDBOX: "true"
+      NEXTAUTH_URL: ${NEXTAUTH_URL:?}
+    # staging может быть на меньшей машине: ограничиваем аппетит, чтобы деплой не
+    # «съел» память у соседей по VM.
+    cpus: 1.0
+    mem_limit: 1g
+    labels:
+      invest.environment: staging
+
+  nginx:
+    volumes:
+      - ./nginx/conf.d/staging.conf:/etc/nginx/conf.d/default.conf:ro
+      # Basic Auth для staging: создаётся один раз на машине,
+      #   htpasswd -c /srv/invest/staging/nginx.htpasswd team
+      - /srv/invest/staging/nginx.htpasswd:/etc/nginx/nginx.htpasswd:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    labels:
+      invest.environment: staging

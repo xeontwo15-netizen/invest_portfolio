@@ -144,6 +144,33 @@
 | `components/screens/RefreshButton.tsx` | «Обновить» через `router.refresh()` |
 | `public/mascot/` | пять SVG-поз Мии (канон и требования — [mascot.md](mascot.md)) |
 
+## Инфраструктура, тесты и CI
+
+| Файл | Ответственность |
+|---|---|
+| `.github/workflows/ci.yml` | проверки на PR: lint → typecheck → тесты (JUnit + coverage) → схема Prisma (`validate` + `migrate diff`) → сборка; вызывается как `workflow_call` из деплоя |
+| `.github/workflows/deploy.yml` | сборка образа с двумя тегами, затем `verify` → `deploy-staging` (develop) → `deploy-prod` (тег `v*` или ручной запуск с approval) |
+| `.github/actions/deploy/action.yml` | составное действие: SSH-ключ, known_hosts, rsync `infra/` на VM, запуск `deploy.sh` с окружением и параметром миграций |
+| `infra/compose/docker-compose.yml` | база: `app` (loopback-порт, healthcheck, лимиты), профиль `tools` с `migrate`, `nginx` с TLS |
+| `infra/compose/docker-compose.staging.yml` | overlay staging: debug-логи, `BROKER_SANDBOX=true`, htpasswd, лимиты контейнера |
+| `infra/compose/docker-compose.prod.yml` | overlay production: warn-логи, боевые брокеры, лимиты памяти и PID, restart-политика |
+| `infra/nginx/nginx.conf` | глобальные настройки: `log_format` без query string, `server_tokens off`, зоны `limit_req` для API брокеров/импорта/логина |
+| `infra/nginx/conf.d/production.conf` | HTTPS, HSTS, ACME, кеш статики, запрет dot-файлов, лимиты на API |
+| `infra/nginx/conf.d/staging.conf` | staging-домен за Basic Auth, `X-Robots-Tag: noindex`, мягкие лимиты |
+| `infra/nginx/proxy_params_invest` | общие proxy-заголовки (`X-Real-IP`, `X-Forwarded-*`) — от них зависит `clientIp()` в аудите |
+| `infra/scripts/deploy.sh` | pull → миграции (условно) → `up -d` → ожидание `/api/health` → smoke → `.current-image` → prune; откат при провале |
+| `infra/scripts/smoke-test.sh` | проверки после выката: health, `/login`, редирект `/dashboard`, 401 на API, security-заголовки |
+| `infra/scripts/backup-postgres.sh` | `pg_dump` → gzip → Object Storage, проверка архива, ретенция локальных копий |
+| `infra/scripts/sync-secrets.sh` | Lockbox → `infra/env/<env>.env` на VM (`chmod 600`), предупреждения о пустых обязательных ключах |
+| `infra/env/*.env.example` | шаблоны окружений: только имена переменных и заглушки `CHANGE_ME_`, значения — из Lockbox |
+| `scripts/validate-infra.mjs` | офлайн-проверка YAML (workflows, action, compose) — работает в CI без Docker и облака |
+| `vitest.config.ts` | конфиг юнит-тестов: alias `@`, node-окружение, JUnit-репорт в CI, coverage по `lib/**` |
+| `tests/setup.ts` | подставляет валидные фиктивные env до импорта `lib/env.ts` — тесты не требуют базы и секретов |
+| `tests/normalize.test.ts` | деньги и даты брокеров: разбор «1 234,56», скобки как минус, Excel-серии, округление `toFixed` |
+| `tests/rate-limit.test.ts` | окно лимита: сброс по времени, независимость ключей, `Retry-After`, `peek` |
+| `tests/redact.test.ts` | редакция логов: токены и счета не попадают в вывод, `safeError` без метаданных Prisma |
+| `tests/encryption.test.ts` | AES-256-GCM: round-trip, разный шифротекст при том же входе, подмена байт ловится, ротация ключа |
+
 ## Что читать в каком порядке
 
 1. `README.md` — продукт и правила.
@@ -153,3 +180,4 @@
 5. `app/(child)/layout.tsx` + `assertChildAccess` — как работает изоляция детского контура.
 6. `components/themes/tokens.css` — из чего собирается любой экран (см. [ui-kit.md](ui-kit.md)).
 7. `lib/screens/dashboard.ts` + `app/(dashboard)/dashboard/page.tsx` — эталон «сервер собирает данные, клиент только интерактив» (см. [screens.md](screens.md)).
+8. `.github/workflows/deploy.yml` + `infra/scripts/deploy.sh` — как код доезжает до VM и что происходит при провале (см. [ci-cd.md](ci-cd.md)).
