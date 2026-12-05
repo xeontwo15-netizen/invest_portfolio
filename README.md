@@ -220,6 +220,14 @@ public/mascot/mia-*.svg              Мия: 5 поз (hello, explain, success, 
 
 ## Быстрый старт
 
+Самый быстрый способ увидеть живое приложение — GitHub Codespaces (Node 20 +
+PostgreSQL 16 поднимаются сами, браузер открывается на порту 3000):
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/xeontwo15-netizen/invest_portfolio)
+
+Подробнее о трёх способах запуска (Codespaces, локальный Docker, Yandex Cloud) —
+[`docs/run-online.md`](docs/run-online.md).
+
 ```bash
 # 0. Node.js 20+ и PostgreSQL 15+
 node -v
@@ -233,7 +241,7 @@ cp .env.example .env.local     # Windows: copy .env.example .env.local
 
 # 3. схема и демо-данные
 npx prisma generate
-npx prisma migrate dev --name init
+npx prisma db push             # схема; migrate deploy требует починки миграций
 npm run db:seed                # parent@example.com / child@example.com
 
 # 4. запуск

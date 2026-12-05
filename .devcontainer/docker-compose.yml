@@ -1,0 +1,37 @@
+services:
+  # Приложение живёт в самом devcontainer-образе (Node 20), база — рядом.
+  # В Codespaces это поднимается автоматически при создании контейнера.
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:20
+    volumes:
+      - ..:/workspaces/invest:cached
+    command: sleep infinity
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/invest
+      DIRECT_DATABASE_URL: postgresql://postgres:postgres@db:5432/invest
+      NEXTAUTH_SECRET: dev-only-secret-change-me-please-not-for-production
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # 32 нулевых байта в base64: ключ шифрования токенов брокеров для локалки.
+      BROKER_ENCRYPTION_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: invest
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d invest']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
