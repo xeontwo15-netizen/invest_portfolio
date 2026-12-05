@@ -34,6 +34,7 @@
 | `app/(dashboard)/dashboard/brokers/page.tsx` + `.module.css` | подключения: сервер читает безопасные поля, клиент `BrokerConnections` |
 | `app/(dashboard)/dashboard/settings/page.tsx` + `.module.css` | настройки: темы, детский аккаунт, тариф |
 | `app/(dashboard)/dashboard/design/page.tsx` + `.module.css` | витрина дизайн-системы: компоненты, состояния, три темы, пять поз Мии |
+| `app/demo/page.tsx` + `.module.css` | предпросмотр всех семи экранов на фиксированных данных, без БД и без входа |
 | `app/asset/[id]/page.tsx` + `loading.tsx`/`error.tsx`/`not-found.tsx` | карточка актива: график оценок, выплаты, доходность, комиссии; `assertAssetAccess` → `notFound()` |
 | `app/(child)/layout.tsx` + `.module.css` | `assertChildAccess(user, null)` → 403-редирект в `/dashboard?error=no_child_linked`; принудительная тема `game` на поддереве, прогресс «Путь инвестора», гид Мия в углу |
 | `app/(child)/child/page.tsx` + `.module.css` | детский режим: копилка, вклад, демо-портфель, квиз, маскот |
@@ -92,6 +93,7 @@
 | `lib/screens/asset.ts` | данные карточки актива: метрики, точки графика, выплаты, комиссии, доходность | `loadAssetDetail` |
 | `lib/screens/calendar.ts` | календарь: выплаты месяца, итоги, годовая полоса, ближайшие 6 | `loadCalendar` |
 | `lib/screens/child.ts` | демо-данные детского режима (копилка, вклад, портфель, квиз) — без реальных денег | `loadChildScreen` |
+| `lib/screens/demo-data.ts` | фиксированные данные для `/demo`: портфель, график, выплаты, календарь, брокеры, дети, тарифы, квиз | `DEMO_*` |
 
 ## `prisma/`
 
