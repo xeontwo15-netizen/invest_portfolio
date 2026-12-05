@@ -126,16 +126,32 @@ jobs:
           path: preview-site
           retention-days: 14
 
+      # Pages может быть ещё не включён (Settings → Pages → Source: GitHub
+      # Actions). Галерея в артефакте от этого не страдает, поэтому падение этих
+      # двух шагов не красит весь запуск в красный.
       - uses: actions/configure-pages@v5
+        continue-on-error: true
+        id: pages
 
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ steps.pages.outcome == 'success' }}
         with:
           path: preview-site
+
+      - name: Pages не включён
+        if: ${{ steps.pages.outcome != 'success' }}
+        run: |
+          echo "::warning title=Pages не включён::Settings → Pages → Source: GitHub Actions, затем Actions → Preview → Re-run."
+          echo "### Pages не включён" >> "$GITHUB_STEP_SUMMARY"
+          echo "Скриншоты лежат в артефакте **preview-shots**. Чтобы получить ссылку, включите Pages: Settings → Pages → Source: **GitHub Actions**." >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Публикация на Pages
     needs: shots
     runs-on: ubuntu-latest
+    # Пока Pages не включён, эта джоба падает на «Pages site not found».
+    # Зелёный запуск важнее: скриншоты уже лежат в артефакте.
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
