@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { Disclaimer } from '@/components/screens/Disclaimer';
 import { PortfolioTable } from '@/components/screens/PortfolioTable';
+import { AddAssetDialog } from '@/components/dashboard/AddAssetDialog';
 import { RefreshButton } from '@/components/screens/RefreshButton';
 import { StatCard } from '@/components/screens/StatCard';
 import { Badge } from '@/components/ui/Badge';
@@ -92,16 +93,10 @@ export default async function DashboardPage() {
         subtitle={headerSubtitle}
         actions={
           <>
-            <Link href="/dashboard/import" className={styles.cta}>
-              <Button variant="secondary" size="sm">
-                Импорт отчёта
-              </Button>
-            </Link>
-            <Link href="/dashboard/assets" className={styles.cta}>
-              <Button variant="primary" size="sm">
-                Добавить актив
-              </Button>
-            </Link>
+            <Button href="/dashboard/import" variant="secondary" size="sm">
+              Импорт отчёта
+            </Button>
+            <AddAssetDialog portfolioId={data.portfolioId} />
           </>
         }
       />

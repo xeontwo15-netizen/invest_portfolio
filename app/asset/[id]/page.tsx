@@ -67,7 +67,7 @@ export default async function AssetPage({ params }: { params: { id: string } }) 
   return (
     <div className={styles.page}>
       <nav className={styles.breadcrumbs} aria-label="Хлебные крошки">
-        <Link href="/dashboard">Портфель</Link>
+        <Link href="/dashboard">← Назад к портфелю</Link>
         <span aria-hidden>/</span>
         <span>{detail.portfolioName}</span>
       </nav>
