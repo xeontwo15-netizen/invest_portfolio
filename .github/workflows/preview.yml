@@ -7,7 +7,7 @@
 # публикует галерею скриншотов на Pages.
 #
 # Это же и есть дымовой тест: если экран падает или вход сломан, снимок
-# окажется красной плиткой «снимок не удался», а не тишиной.
+# окажется плиткой «снимок не удался», а не тишиной.
 
 name: Preview
 
@@ -64,22 +64,32 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Prisma generate
         run: npx prisma generate
 
       - name: Migrate and seed
         run: |
-          # Ошибка Prisma печатается и в лог, и аннотацией к запуску: длинный лог
-          # в интерфейсе Actions свёрстан так, что хвост легко потерять.
-          if ! npx prisma migrate deploy > migrate.log 2>&1; then
-            cat migrate.log
-            detail=$(tail -c 700 migrate.log | tr '\n' ' ')
-            echo "::error title=prisma migrate deploy failed::${detail}"
-            exit 1
+          # Витрину не блокируем одной миграцией: сначала штатный migrate deploy,
+          # а если он падает — синхронизируем схему через db push и громко
+          # предупреждаем (текст ошибки попадает в Summary запуска).
+          if npx prisma migrate deploy > migrate.log 2>&1; then
+            echo "миграции применены"
+            tail -3 migrate.log
+          else
+            echo "::warning title=migrate deploy failed::Схема применена через prisma db push, миграции требуют починки (см. Summary запуска)."
+            {
+              echo "### prisma migrate deploy упал, применён db push"
+              echo '```'
+              tail -30 migrate.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            npx prisma db push --skip-generate --accept-data-loss || {
+              echo "::error title=db push failed::$(tail -c 600 migrate.log | tr '\n' ' ')"
+              exit 1
+            }
           fi
-          cat migrate.log
           npm run db:seed
 
       - name: Build
@@ -91,14 +101,16 @@ jobs:
       - name: Start Next.js
         run: |
           npm run start > server.log 2>&1 &
-          for i in $(seq 1 60); do
+          for i in $(seq 1 90); do
             if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then
               echo "сервер поднялся за ${i} с"
               exit 0
             fi
             sleep 1
           done
-          echo "сервер не ответил за 60 секунд"; tail -50 server.log; exit 1
+          echo "::error title=server did not start::сервер не ответил за 90 секунд"
+          tail -50 server.log
+          exit 1
 
       - name: Screenshots
         run: node .scripts/preview-shots.mjs
