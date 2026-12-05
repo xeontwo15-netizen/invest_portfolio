@@ -153,7 +153,9 @@ export default function DemoPage() {
               }
             />
             <CardBody>
-              <PortfolioTable assets={DEMO_DASHBOARD.assets} baseCurrency={DEMO_BASE_CURRENCY} />
+              <div className={styles.tableScroll}>
+                <PortfolioTable assets={DEMO_DASHBOARD.assets} baseCurrency={DEMO_BASE_CURRENCY} />
+              </div>
             </CardBody>
           </Card>
 
@@ -189,7 +191,7 @@ export default function DemoPage() {
           <Card variant="surface" padding="none">
             <CardHeader title="История выплат" subtitle="Полученные и плановые — в одной таблице" />
             <CardBody>
-              <Table density="compact">
+              <div className={styles.tableScroll}><Table density="compact">
                 <TableHead>
                   <TableRow>
                     <TableHeaderCell>Дата</TableHeaderCell>
@@ -223,7 +225,7 @@ export default function DemoPage() {
                     <TableFootCell colSpan={2} />
                   </TableRow>
                 </TableFoot>
-              </Table>
+              </Table></div>
             </CardBody>
           </Card>
         </section>
@@ -347,7 +349,7 @@ export default function DemoPage() {
                 )} · демо-деньги`}
               />
               <CardBody>
-                <Table density="comfortable">
+                <div className={styles.tableScroll}><Table density="comfortable">
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>Что это</TableHeaderCell>
@@ -369,7 +371,7 @@ export default function DemoPage() {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </Table></div>
               </CardBody>
             </Card>
 
