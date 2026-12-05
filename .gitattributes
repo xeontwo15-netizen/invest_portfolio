@@ -1,0 +1,14 @@
+# Единые переводы строк (LF) для всего текста: CRLF ломает Dockerfile/шелл-скрипты
+# и создаёт бессмысленные диффы при работе из Windows.
+* text=auto eol=lf
+
+# Явно бинарные типы — git не должен их нормализовать
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.xlsx binary
