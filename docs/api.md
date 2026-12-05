@@ -300,12 +300,29 @@ upsert по уникальному `(assetId, date, source='import')`, выпл�
 #### `POST /api/child-accounts`
 
 ```json
-{ "name": "Аня", "email": "anya@example.com", "password": "…8+ символов…" }
+{
+  "name": "Аня",
+  "email": "anya@example.com",
+  "password": "…8+ символов…",
+  "childAge": 10,
+  "parentalConsent": true
+}
 ```
 
-`201` + созданный аккаунт. Создаётся пользователь с `role: "child"` и
-`parentId` текущего родителя — это единственная дверь в детский контур.
-`409 email_taken` — email уже занят.
+`201` + созданный аккаунт и версия родительского согласия:
+
+```json
+{ "data": { "item": { "id", "name", "email", "createdAt" },
+            "consent": { "type": "parental_child", "version": "1.0" } } }
+```
+
+Создаётся пользователь с `role: "child"`, `parentId` текущего родителя и
+`ChildProfile` с `consentGivenByParent`, `consentVersion`, `consentAt` — это
+единственная дверь в детский контур. Согласие пишется в `audit_log` **в той же
+транзакции** (`consent_type = parental_child`, `subject_user_id` = id ребёнка).
+
+Ошибки: `409 email_taken` — email занят; `422 validation_error` — нет
+`parentalConsent: true` или возраст вне 6–17.
 
 #### `DELETE /api/child-accounts?id=…`
 
@@ -491,6 +508,41 @@ durationMs, at }. 503 cron_not_configured — секрет не задан,
 | вводный курс ребёнку, 3 демо-сделки | все курсы, безлимит демо-сделок |
 
 Полный разбор — docs/billing.md.
+
+### Согласия
+
+#### `GET /api/consents`
+
+Что пользователь подтвердил и на какую редакцию — для экрана «Документы и
+согласия» и для выгрузки перед проверкой.
+
+```json
+{ "data": {
+  "items": [ { "id": "…", "type": "personal_data", "label": "Обработка персональных данных",
+               "document": "pd-consent", "version": "1.0",
+               "subjectUserId": null, "acceptedAt": "2026-12-05T20:00:00.000Z" } ],
+  "documents": [ { "slug": "privacy", "title": "Политика …", "version": "1.0",
+                   "effectiveDate": "05.12.2026" } ] } }
+```
+
+#### `POST /api/consents`
+
+```json
+{ "type": "cookie", "source": "banner" }
+```
+
+`201` + `{ type, version, document }`. Записывает `audit_log.action =
+consent_recorded` с `consent_type`, `document_version`, IP и User-Agent.
+
+- `personal_data` — согласие из формы регистрации;
+- `broker_connection` / `broker_report` — из потока подключения брокера;
+- `cookie` — из cookie-баннера (после явного «Принять аналитику»);
+- `payment_terms` — при оформлении подписки.
+
+`422 unknown_consent` — неизвестный тип; `422 use_child_accounts` — для
+`parental_child` (оно фиксируется только вместе с созданием аккаунта);
+`403 forbidden_for_child` — ребёнок не даёт согласий сам.
+
 ### Ограничение частоты запросов
 
 На группы `/api/brokers/*` и `/api/import/*` действует лимит **10 запросов в

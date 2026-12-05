@@ -5,7 +5,8 @@ import { jsonError, jsonOk, route } from '@/lib/api';
 import { pointsFor } from '@/lib/child/progress';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/rbac';
-import { auditRequest } from '@/lib/security/audit';
+import { auditRequest, clientIp, userAgentOf } from '@/lib/security/audit';
+import { documentVersion } from '@/lib/legal/documents';
 import { createChildAccountSchema } from '@/lib/validation';
 
 /**
@@ -81,16 +82,54 @@ export const POST = route(async (req: Request) => {
   if (existing) return jsonError(409, 'email_taken', 'Этот email уже используется');
 
   const passwordHash = await bcrypt.hash(body.password, 10);
+  const ageGroup = body.childAge <= 9 ? 'age_6_9' : body.childAge <= 13 ? 'age_10_13' : 'age_14_17';
+  const consentVersion = documentVersion('parental-consent');
 
-  const child = await prisma.user.create({
-    data: {
-      email,
-      name: body.name.trim(),
-      passwordHash,
-      role: 'child',
-      parentId: user.id,
-    },
-    select: { id: true, name: true, email: true, createdAt: true },
+  const child = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        email,
+        name: body.name.trim(),
+        passwordHash,
+        role: 'child',
+        parentId: user.id,
+      },
+      select: { id: true, name: true, email: true, createdAt: true },
+    });
+
+    // Профиль создаём отдельно: в нём parentId (кто дал согласие) и childId
+    // (на кого оно дано) — две разные связи с User, через вложенную запись
+    // легко перепутать стороны.
+    await tx.childProfile.create({
+      data: {
+        parentId: user.id,
+        childId: created.id,
+        displayName: created.name ?? body.name.trim(),
+        ageGroup,
+        consentGivenByParent: true,
+        consentVersion,
+        consentAt: new Date(),
+      },
+    });
+
+    // Согласие пишется в той же транзакции, что и аккаунт: либо есть и ребёнок,
+    // и доказательство согласия, либо нет ничего. Идентификатор ребёнка
+    // проставляем сразу — журнал отвечает на вопрос «на кого дано согласие».
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        actorRole: user.role,
+        action: 'consent_recorded',
+        consentType: 'parental_child',
+        documentVersion: consentVersion,
+        subjectUserId: created.id,
+        ip: clientIp(req),
+        userAgent: userAgentOf(req),
+        metadata: { childAge: body.childAge, ageGroup, source: 'child_accounts' },
+      },
+    });
+
+    return created;
   });
 
   // Создание детского аккаунта — юридически значимое действие: родитель
@@ -99,11 +138,11 @@ export const POST = route(async (req: Request) => {
     userId: user.id,
     actorRole: user.role,
     action: 'child_account_created',
-    metadata: { childId: child.id, childEmail: child.email },
+    metadata: { childId: child.id, childEmail: child.email, ageGroup },
   });
 
   revalidatePath('/dashboard/settings');
-  return jsonOk({ item: child }, { status: 201 });
+  return jsonOk({ item: child, consent: { version: consentVersion, type: 'parental_child' } }, { status: 201 });
 });
 
 export const DELETE = route(async (req: Request) => {

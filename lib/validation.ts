@@ -178,9 +178,38 @@ export const createChildAccountSchema = z.object({
   name: z.string().trim().min(1, 'Имя обязательно').max(60),
   email: z.string().trim().toLowerCase().email('Нужен корректный email'),
   password: z.string().min(8, 'Пароль не короче 8 символов').max(72),
+  /** Возраст ребёнка на момент создания аккаунта — попадает в журнал согласий. */
+  childAge: z.coerce
+    .number()
+    .int('Возраст — целое число лет')
+    .min(6, 'Детский режим рассчитан на возраст от 6 лет')
+    .max(17, 'Детский режим рассчитан на возраст до 18 лет'),
+  /**
+   * Без явного согласия законного представителя аккаунт не создаётся.
+   * Проверяем именно `true`: `false`/отсутствие поля — отказ, а не «по умолчанию да».
+   */
+  parentalConsent: z.literal(true, {
+    errorMap: () => ({ message: 'Нужно согласие законного представителя на обработку данных ребёнка' }),
+  }),
 });
 
 export type CreateChildAccountInput = z.infer<typeof createChildAccountSchema>;
+
+/** Фиксация согласия с клиента (152-ФЗ, ст. 9). */
+export const consentRequestSchema = z.object({
+  type: z.enum([
+    'personal_data',
+    'broker_connection',
+    'broker_report',
+    'parental_child',
+    'payment_terms',
+    'cookie',
+  ]),
+  /** Откуда пришло согласие: регистрация, баннер, настройки, подключение брокера. */
+  source: z.string().trim().max(40).optional(),
+});
+
+export type ConsentRequestInput = z.infer<typeof consentRequestSchema>;
 
 /**
  * Детский режим.

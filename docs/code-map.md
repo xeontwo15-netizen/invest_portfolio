@@ -70,6 +70,7 @@
 | `app/api/payments/subscription/route.ts` | `GET` состояние тарифа, `POST` отмена/возобновление продления |
 | `app/api/payments/webhook/route.ts` | `POST` вебхук ЮKassa: статус перечитывается по API, применение идемпотентно |
 | `app/api/payments/recurring/route.ts` | `POST` тик автопродления по секрету `x-cron-secret` |
+| `app/api/consents/route.ts` | `GET` журнал согласий пользователя + версии документов, `POST` фиксация согласия (`consent_recorded`) |
 
 ## `lib/` — домен и инфраструктура
 
@@ -116,6 +117,8 @@
 | `lib/child/grading.ts` | проверка ответов на сервере и upsert прогресса с сохранением лучшего результата | `submitLevel`, `CourseError` |
 | `lib/child/learning.ts` | сборка экрана курсов для SSR: доступные курсы, уровни, прогресс, контент уровня | `loadLearningView`, `levelContent` |
 | `lib/plans.ts` | правила тарифов без БД: лимиты, цены, период/grace, состояния подписки, тексты отказов | `PLAN_LIMITS`, `PLAN_PRICES`, `resolvePlanState`, `periodEnd`, `limitMessage` |
+| `lib/legal/documents.ts` | тексты и версии документов `/legal/*`; `CONSENT_DOCUMENTS` связывает тип согласия с редакцией |
+| `lib/consents.ts` | `recordConsent` / `recordConsentWithdrawal`: журнал согласий (тип, версия, subject, IP) |
 | `lib/subscriptions.ts` | слой БД для подписки: состояние тарифа, включение оплаченного периода, past_due/expired, отмена и возобновление, тариф ребёнка | `getPlanState`, `activatePaidPeriod`, `markPastDue`, `expireSubscription`, `planForChildAccount` |
 | `lib/limits.ts` | проверки лимитов до записи в БД: `enforceLimit` бросает `LimitExceededError` 403 `LIMIT_EXCEEDED` с `details` | `enforceLimit`, `assertPortfolioLimit`, `assertAssetLimit`, `assertBrokerLimit`, `limitsOverview` |
 | `lib/payments/yookassa.ts` | HTTP-клиент ЮKassa: Basic-auth, `Idempotence-Key`, таймаут 15 c, создание/чтение/отмена платежа, recurring по `payment_method_id` | `createPayment`, `getPayment`, `cancelPayment`, `yookassaConfigured` |

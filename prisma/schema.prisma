@@ -367,6 +367,23 @@ enum AuditAction {
   subscription_resumed
   subscription_expired
   rate_limit_exceeded
+  /// Согласие зафиксировано. Отдельное действие, чтобы юрист мог отфильтровать
+  /// журнал по согласиям, не разбирая остальные события.
+  consent_recorded
+  /// Согласие отозвано (152-ФЗ, ст. 9 ч. 2) — токен брокера удалён, данные
+  /// дальше не обрабатываются.
+  consent_withdrawn
+}
+
+/// Виды согласий. Значение в журнале должно совпадать с документом, на который
+/// пользователь нажал «согласен» — иначе доказать нечего.
+enum ConsentType {
+  personal_data // обработка персональных данных (152-ФЗ)
+  broker_connection // передача токена брокеру и запрос данных от имени пользователя
+  broker_report // загрузка отчёта брокера (парсинг)
+  parental_child // родительское согласие на детский аккаунт
+  payment_terms // оферта подписки и правила оплаты
+  cookie // cookie и аналитика
 }
 
 /// Тариф семьи. free — вводный курс и лимит демо-сделок, pro — все курсы без лимита.
@@ -428,6 +445,11 @@ model AuditLog {
   action       AuditAction
   broker       Broker?
   connectionId String?     @map("connection_id")
+  /// Согласия: что именно подтвердили, на какую версию документа и о ком речь
+  /// (для родительского согласия userId — родитель, subjectUserId — ребёнок).
+  consentType     ConsentType? @map("consent_type")
+  documentVersion String?      @map("document_version")
+  subjectUserId   String?      @map("subject_user_id")
   ip           String?
   userAgent    String?     @map("user_agent")
   metadata     Json?       @db.JsonB
@@ -437,6 +459,7 @@ model AuditLog {
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([action, createdAt(sort: Desc)])
+  @@index([consentType, createdAt(sort: Desc)])
   @@map("audit_log")
 }
 
@@ -472,6 +495,9 @@ model ChildProfile {
   ageGroup             AgeGroup  @map("age_group")
   avatarId             String    @default("mia") @map("avatar_id")
   consentGivenByParent Boolean   @default(false) @map("consent_given_by_parent")
+  /// Версия родительского согласия (см. lib/legal/documents.ts). Нужна, чтобы
+  /// после правки текста было видно, на какую редакцию согласились.
+  consentVersion       String?   @map("consent_version")
   consentAt            DateTime? @map("consent_at")
   createdAt            DateTime  @default(now()) @map("created_at")
   updatedAt            DateTime  @updatedAt @map("updated_at")

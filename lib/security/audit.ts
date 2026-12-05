@@ -12,7 +12,7 @@
  */
 
 import { Prisma } from '@prisma/client';
-import type { AuditAction, Broker, UserRole } from '@prisma/client';
+import type { AuditAction, Broker, ConsentType, UserRole } from '@prisma/client';
 
 import { prisma } from '@/lib/prisma';
 import { redactValue, safeError } from '@/lib/security/redact';
@@ -23,6 +23,10 @@ export type AuditEntry = {
   action: AuditAction;
   broker?: Broker | null;
   connectionId?: string | null;
+  /** Согласия: что подтвердили, на какую редакцию и о ком (ребёнок). */
+  consentType?: ConsentType | null;
+  documentVersion?: string | null;
+  subjectUserId?: string | null;
   ip?: string | null;
   userAgent?: string | null;
   metadata?: Record<string, unknown> | null;
@@ -65,6 +69,9 @@ export async function writeAuditLog(entry: AuditEntry): Promise<void> {
         action: entry.action,
         broker: entry.broker ?? null,
         connectionId: entry.connectionId ?? null,
+        consentType: entry.consentType ?? null,
+        documentVersion: entry.documentVersion ?? null,
+        subjectUserId: entry.subjectUserId ?? null,
         ip: entry.ip ?? null,
         userAgent: entry.userAgent ?? null,
         metadata: entry.metadata

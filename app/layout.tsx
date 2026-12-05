@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import '@/components/themes/tokens.css';
 import { ThemeProvider } from '@/components/themes/ThemeProvider';
+import { CookieBanner } from '@/components/screens/CookieBanner';
 import { APP_NAME } from '@/lib/constants';
 
 export const metadata: Metadata = {
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // <html> ещё до гидратации, и без него React ругается на рассинхрон атрибутов.
     <html lang="ru" suppressHydrationWarning>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <CookieBanner />
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ValuationChart } from '@/components/screens/ValuationChart';
+import { Disclaimer } from '@/components/screens/Disclaimer';
 import { RefreshButton } from '@/components/screens/RefreshButton';
 import { StatCard } from '@/components/screens/StatCard';
 import { Badge } from '@/components/ui/Badge';
@@ -265,6 +266,8 @@ export default async function AssetPage({ params }: { params: { id: string } }) 
           </Card>
         </aside>
       </div>
+
+      <Disclaimer variant="card" />
     </div>
   );
 }

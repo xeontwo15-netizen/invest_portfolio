@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { Disclaimer } from '@/components/screens/Disclaimer';
 import { PortfolioTable } from '@/components/screens/PortfolioTable';
 import { RefreshButton } from '@/components/screens/RefreshButton';
 import { StatCard } from '@/components/screens/StatCard';
@@ -249,6 +250,8 @@ export default async function DashboardPage() {
         Данные обновлены {formatRelativeDay(data.computedAt)} · агрегаты кешируются на минуту, суммы считаются на лету из
         оценок и выплат.
       </p>
+
+      <Disclaimer />
     </div>
   );
 }

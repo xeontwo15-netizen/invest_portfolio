@@ -57,6 +57,8 @@ export function SettingsPanel({
       name: String(formData.get('name') ?? ''),
       email: String(formData.get('email') ?? ''),
       password: String(formData.get('password') ?? ''),
+      childAge: Number(formData.get('childAge') ?? 0),
+      parentalConsent: formData.get('parentalConsent') === 'on',
     };
     try {
       const response = await fetch('/api/child-accounts', {
@@ -177,6 +179,28 @@ export function SettingsPanel({
                 <span>Пароль (от 8 символов)</span>
                 <input name="password" type="password" required minLength={8} autoComplete="new-password" className={styles.input} />
               </label>
+              <label className={styles.field}>
+                <span>Возраст ребёнка</span>
+                <input
+                  name="childAge"
+                  type="number"
+                  required
+                  min={6}
+                  max={17}
+                  defaultValue={10}
+                  className={styles.input}
+                />
+              </label>
+              <label className={styles.consent}>
+                <input name="parentalConsent" type="checkbox" required />
+                <span>
+                  Я законный представитель и даю{' '}
+                  <a href="/legal/parental-consent" target="_blank" rel="noreferrer">
+                    согласие на обработку данных ребёнка
+                  </a>{' '}
+                  в обучающем режиме. Ребёнок не видит реальные суммы и не совершает реальных сделок.
+                </span>
+              </label>
               <div className={styles.formActions}>
                 <Button type="submit" variant="primary" size="sm" loading={busy} loadingText="Создаём…">
                   Создать
@@ -204,6 +228,27 @@ export function SettingsPanel({
       </Card>
 
       {pending ? <p className={styles.hint}>Обновляем данные…</p> : null}
+
+      <Card>
+        <CardHeader
+          title="Документы и согласия"
+          subtitle="Что вы подписали и на какую редакцию — с датой и IP в журнале согласий"
+        />
+        <CardBody>
+          <div className={styles.legalLinks}>
+            <a href="/legal/pd-consent">Согласие на обработку ПД</a>
+            <a href="/legal/terms">Пользовательское соглашение</a>
+            <a href="/legal/offer">Оферта подписки</a>
+            <a href="/legal/broker-consent">Согласие на подключение брокера</a>
+            <a href="/legal/privacy">Политика конфиденциальности</a>
+            <a href="/legal/cookies">Cookie и аналитика</a>
+          </div>
+          <p className={styles.hint}>
+            Отозвать согласие на обработку данных можно письмом на адрес из политики: обработка прекратится, данные
+            будут удалены, кроме документов о платежах, которые мы обязаны хранить по закону.
+          </p>
+        </CardBody>
+      </Card>
     </div>
   );
 }

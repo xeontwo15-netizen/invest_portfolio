@@ -33,6 +33,7 @@
 | Детский режим: демо-портфель на реальных ценах MOEX, копилка, вклад, 4 курса с квизами | реализовано | [docs/child-mode.md](docs/child-mode.md) |
 | Безопасность: согласие, rate limiting, audit_log | реализовано | [docs/security.md](docs/security.md) |
 | Тарифы Free/Pro: лимиты в API, ЮKassa с recurring, вебхук, grace period | реализовано | [docs/billing.md](docs/billing.md) |
+| Юридический контур: документы /legal/*, согласия в журнале, cookie-баннер, маркировка | реализовано | [docs/legal.md](docs/legal.md) |
 | CI/CD и два окружения (staging/production) | реализовано | [docs/ci-cd.md](docs/ci-cd.md), [infra/](infra/README.md) |
 | Транзакции покупок/продаж, себестоимость по FIFO | в бэклоге | [docs/roadmap.md](docs/roadmap.md) |
 
@@ -326,6 +327,7 @@ feature/*  ──PR──▶  develop  ──авто──▶  staging  (миг
 | [docs/child-mode.md](docs/child-mode.md) | детский режим: модели, тарифы, котировки MOEX, курсы, баллы и бейджи |
 | [docs/deployment.md](docs/deployment.md) | две VM, Compose, nginx, секреты из Lockbox, бэкапы |
 | [docs/billing.md](docs/billing.md) | тарифы, лимиты, платежи ЮKassa, вебхук, автопродление, grace period |
+| [docs/legal.md](docs/legal.md) | документы /legal/*, согласия и журнал, маркировка «не инвестрекомендация», чек-лист запуска |
 | [docs/ci-cd.md](docs/ci-cd.md) | ветки, PR-правила, GitHub Actions, политика миграций, откат |
 | [docs/prod-checklist.md](docs/prod-checklist.md) | чек-лист «готов к production» |
 | [docs/code-map.md](docs/code-map.md) | карта кода: файл → ответственность |
