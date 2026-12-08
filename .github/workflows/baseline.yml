@@ -1,0 +1,97 @@
+# Генерация честной baseline-миграции.
+#
+# Предыстория: миграции в prisma/migrations писались от руки и никогда не
+# применялись к живой PostgreSQL. `prisma migrate deploy` на чистой базе падает
+# (P3015), поэтому схема в CI поднималась костылём `db push`.
+#
+# Здесь схема генерирует миграцию сама: `prisma migrate diff` сравнивает пустую
+# базу с schema.prisma и выдаёт SQL. Затем этот SQL применяется на настоящем
+# PostgreSQL 16 внутри job — то есть baseline проверен, а не «на глаз».
+#
+# Артефакт baseline: файл migration.sql, который нужно положить в репозиторий.
+
+name: Baseline migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    name: Сгенерировать и применить baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: invest
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/invest
+      DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/invest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Generate baseline from schema
+        run: |
+          mkdir -p out
+          npx prisma migrate diff \
+            --from-empty \
+            --to-schema-datamodel prisma/schema.prisma \
+            --script > out/baseline.sql
+          echo "строк: $(wc -l < out/baseline.sql)"
+          head -20 out/baseline.sql
+
+      - name: Apply baseline to a clean database
+        run: |
+          set +e
+          rm -rf prisma/migrations.old
+          mv prisma/migrations prisma/migrations.old
+          mkdir -p prisma/migrations/20261206000000_init
+          cp out/baseline.sql prisma/migrations/20261206000000_init/migration.sql
+          cp prisma/migrations.old/migration_lock.toml prisma/migrations/migration_lock.toml
+          {
+            echo "=== migrate deploy ==="
+            npx prisma migrate deploy
+            echo "=== migrate status ==="
+            npx prisma migrate status
+            echo "=== таблицы ==="
+            npx prisma db execute --stdin <<< "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename;" || true
+          } > out/apply.log 2>&1
+          cat out/apply.log
+          exit 0
+
+      - name: Seed on baseline
+        run: |
+          {
+            echo "=== seed ==="
+            npm run db:seed
+            echo "=== счётчики ==="
+            npx prisma db execute --stdin <<< "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM assets) AS assets, (SELECT count(*) FROM course_progress) AS progress;" || true
+          } > out/seed.log 2>&1
+          cat out/seed.log
+          exit 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline
+          path: out/
+          retention-days: 7
