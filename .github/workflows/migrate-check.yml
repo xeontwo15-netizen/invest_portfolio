@@ -49,13 +49,27 @@ jobs:
       - name: Migrate deploy (без падения шага)
         run: |
           set +e
+          {
+            echo "=== pwd: $(pwd)"
+            echo "=== ls prisma/migrations"
+            ls -la prisma/migrations
+            echo "=== ls init dir"
+            ls -la prisma/migrations/20261205120000_init || echo "нет каталога"
+            echo "=== file bytes"
+            wc -c prisma/migrations/20261205120000_init/migration.sql 2>/dev/null || echo "нет файла"
+            echo "=== prisma version"
+            npx prisma --version
+          } > diag.txt 2>&1
           npx prisma migrate deploy > migrate.log 2>&1
           code=$?
           echo "exit_code=$code"
           echo "--- migrate.log ---"
           cat migrate.log
+          echo "--- diag ---"
+          cat diag.txt
           echo "exit_code=$code" > migrate-result.txt
           cat migrate.log >> migrate-result.txt
+          cat diag.txt >> migrate-result.txt
           exit 0
 
       - name: Показать состояние миграций
